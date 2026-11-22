@@ -9,9 +9,11 @@ interface Props {
   theme: Theme;
   fontFamily: string;
   fontSize: number;
+  /** folder relative to ~/Forty where the shell starts */
+  cwd?: string;
 }
 
-export function TerminalPane({ theme, fontFamily, fontSize }: Props) {
+export function TerminalPane({ theme, fontFamily, fontSize, cwd }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fit = useRef<FitAddon | null>(null);
@@ -35,7 +37,7 @@ export function TerminalPane({ theme, fontFamily, fontSize }: Props) {
       if (ptyId.current) window.forty.pty.resize(ptyId.current, t.cols, t.rows);
     };
 
-    window.forty.pty.spawn().then((id) => {
+    window.forty.pty.spawn(cwd).then((id) => {
       if (!alive) { window.forty.pty.kill(id); return; }
       ptyId.current = id;
       cleanups.push(window.forty.pty.onData(id, (d) => t.write(d)));

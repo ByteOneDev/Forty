@@ -4,9 +4,15 @@ import { monaco, monacoThemeName } from '../monaco';
 import { useSettings } from '../state/settings-context';
 import { codeFontFamily } from '../fonts/fonts';
 
-const FILE = 'brouillon.sh';
+/** Monaco language from the file extension. */
+export function languageOf(file: string): string {
+  if (file.endsWith('.sh')) return 'shell';
+  if (file.endsWith('.c') || file.endsWith('.h')) return 'c';
+  if (file.endsWith('.py')) return 'python';
+  return 'plaintext';
+}
 
-export function EditorPane() {
+export function EditorPane({ file: FILE }: { file: string }) {
   const { settings } = useSettings();
   const [text, setText] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -41,14 +47,14 @@ export function EditorPane() {
   return (
     <section className="panel editor-pane" data-testid="editor" aria-label="Éditeur">
       <div className="panel-header editor-file">
-        <span className="editor-file-name">{FILE}</span>
+        <span className="editor-file-name">{FILE.split('/').pop()}</span>
         {saved && <span className="editor-saved" role="status">Enregistré ✓</span>}
       </div>
       <div className="editor-host">
         {text !== null && (
           <Editor
             defaultValue={text}
-            defaultLanguage="shell"
+            defaultLanguage={languageOf(FILE)}
             theme={monacoThemeName(settings.themeId)}
             onMount={onMount}
             options={{

@@ -1,7 +1,12 @@
 import { FortyMark } from './FortyMark';
 
+export interface Crumb {
+  label: string;
+  onClick?(): void;
+}
+
 interface Props {
-  crumb: string;
+  crumbs: Crumb[];
   onOpenSettings(): void;
 }
 
@@ -14,14 +19,23 @@ function GearIcon() {
   );
 }
 
-export function TopBar({ crumb, onOpenSettings }: Props) {
+export function TopBar({ crumbs, onOpenSettings }: Props) {
   return (
     <header className="topbar">
       <div className="topbar-logo">
         <FortyMark size={22} />
         Forty
       </div>
-      <span className="topbar-crumb">{crumb}</span>
+      <nav className="topbar-crumbs" aria-label="Où je suis">
+        {crumbs.map((c, i) => (
+          <span key={i} className="crumb">
+            {i > 0 && <span className="crumb-sep" aria-hidden="true">›</span>}
+            {c.onClick
+              ? <button type="button" className="crumb-btn" onClick={c.onClick}>{c.label}</button>
+              : <span className="topbar-crumb" aria-current="page">{c.label}</span>}
+          </span>
+        ))}
+      </nav>
       <div className="topbar-spacer" />
       <button type="button" className="btn btn-icon" aria-label="Réglages" title="Réglages" onClick={onOpenSettings}>
         <GearIcon />
