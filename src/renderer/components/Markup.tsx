@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { parseInline } from '@shared/markup';
 
 function Term({ label, definition }: { label: string; definition: string }) {
@@ -27,7 +27,7 @@ export function Markup({ text, glossary }: { text: string; glossary: Record<stri
         if (n.t === 'code') return <code key={i}>{n.v}</code>;
         if (n.t === 'bold') return <strong key={i}>{n.v}</strong>;
         if (n.t === 'term') return <Term key={i} label={n.label} definition={glossary[n.key] ?? ''} />;
-        return <span key={i}>{n.v}</span>;
+        return <Fragment key={i}>{n.v}</Fragment>;
       })}
     </>
   );

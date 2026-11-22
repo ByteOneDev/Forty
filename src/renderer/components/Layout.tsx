@@ -3,14 +3,14 @@ import type { CheckResult, UpdateInfo } from '@shared/types';
 import type { MissionRef, ModuleRef } from '@shared/course';
 import { UpdateBanner } from './UpdateBanner';
 import { TopBar, type Crumb } from './TopBar';
-import { MissionPanel } from './MissionPanel';
+import { MissionPanel, type OpenMission } from './MissionPanel';
 import { EditorPane } from './EditorPane';
 import { TerminalPane } from './TerminalPane';
 import { SettingsDialog } from './SettingsDialog';
 import { CourseMap } from './CourseMap';
 import { ModuleView } from './ModuleView';
 import { useSettings } from '../state/settings-context';
-import { useCourse } from '../state/course-context';
+import { cleanError, useCourse } from '../state/course-context';
 import { getTheme } from '../theme/themes';
 import { codeFontFamily } from '../fonts/fonts';
 
@@ -26,6 +26,35 @@ export function Layout() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [view, setView] = useState<View>({ kind: 'map' });
+  const [opened, setOpened] = useState<OpenMission | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+
+  // A mission opens in two steps: main creates its folder (and the module repo), then the screen shows.
+  const missionRef = view.kind === 'mission' ? view.ref : null;
+  const missionId = missionRef ? `${missionRef.course}/${missionRef.module}/${missionRef.mission}` : '';
+  useEffect(() => {
+    setOpened(null);
+    setOpenError(null);
+    if (!missionRef || !catalog) return;
+    const course = catalog.courses.find((c) => c.id === missionRef.course);
+    const mod = course?.modules.find((m) => m.id === missionRef.module);
+    const index = mod?.missions.findIndex((m) => m.id === missionRef.mission) ?? -1;
+    if (!course || !mod || index < 0) return;
+    let alive = true;
+    window.forty.course.open(missionRef).then(
+      ({ dir }) => {
+        if (!alive) return;
+        const nextInfo = mod.missions[index + 1];
+        setOpened({
+          ref: missionRef, info: mod.missions[index], glossary: course.glossary, dir,
+          next: nextInfo ? { ...missionRef, mission: nextInfo.id } : null,
+        });
+      },
+      (e) => { if (alive) setOpenError(cleanError(e)); },
+    );
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionId, catalog]);
 
   useEffect(() => window.forty.update.onAvailable(setUpdate), []);
   const onCheckResult = useCallback((r: CheckResult) => {
@@ -86,10 +115,13 @@ export function Layout() {
           {codeArea('brouillon.sh')}
         </main>
       )}
-      {view.kind === 'mission' && (
+      {view.kind === 'mission' && openError && (
+        <div className="page"><div className="card card-error"><p>{openError}</p></div></div>
+      )}
+      {view.kind === 'mission' && opened && (
         <main className="workspace">
-          <MissionPanel />
-          {codeArea('brouillon.sh')}
+          <MissionPanel mission={opened} onOpen={(ref) => setView({ kind: 'mission', ref })} />
+          {codeArea(opened.info.editorFile ? `${opened.dir}/${opened.info.editorFile}` : 'brouillon.sh', opened.dir)}
         </main>
       )}
       {settingsOpen && <SettingsDialog onClose={closeSettings} onCheckResult={onCheckResult} />}
