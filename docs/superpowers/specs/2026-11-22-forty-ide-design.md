@@ -240,8 +240,8 @@ La **courbe de l'oubli d'Ebbinghaus** montre qu'on oublie vite ce qu'on n'a vu q
 
 ### 14.1 L'app à installer (.dmg)
 - Forty est livré comme une **vraie app Mac** : un fichier `Forty-<version>.dmg`. On l'ouvre et on glisse Forty dans **Applications**.
-- *(Choix du constructeur)* **electron-builder** fabrique le `.dmg`. C'est une version **universelle** (puces Apple et Intel), avec un fond de `.dmg` aux couleurs de Forty et une flèche « glisse ici ».
-- **Pas de compte développeur Apple** : l'app n'est pas signée par Apple. La toute première fois, macOS demande une confirmation. Il faut faire **clic droit sur Forty → « Ouvrir »**. Forty l'explique sur la page de téléchargement et dans le `.dmg`.
+- *(Choix du constructeur)* **electron-builder** fabrique **deux `.dmg`** : un pour les Mac à puce Apple (`arm64`), un pour les Mac Intel (`x64`). Une version « universelle » unique est fragile avec le terminal intégré (module natif). Le fond du `.dmg` est aux couleurs de Forty, avec une flèche « glisse ici ». Forty choisit tout seul le bon `.dmg` lors des mises à jour.
+- **Pas de compte développeur Apple** : l'app est seulement signée « ad hoc » (sans Apple). La toute première fois, macOS bloque l'ouverture. Depuis macOS 15, le clic droit → « Ouvrir » ne suffit plus : il faut aller dans **Réglages Système › Confidentialité et sécurité › « Ouvrir quand même »**. Forty l'explique dans le `.dmg` et dans les notes de version. Les mises à jour téléchargées par Forty lui-même ne redemandent normalement pas cette étape.
 - Tes données ne sont **jamais dans l'app** : les réglages sont dans le dossier de l'app (userData), le travail et la progression dans `~/Forty`. Remplacer l'app ne perd donc rien.
 
 ### 14.2 Où vivent les versions
