@@ -48,8 +48,14 @@ describe('checkForUpdate', () => {
     expect((await checkForUpdate(deps(fetch))).status).toBe('error');
   });
 
-  it('offers nothing when the checksums cannot be fetched', async () => {
-    const fetch = fakeFetch({ [FEED]: () => json(fx) });
+  it('offers nothing when the release has no checksums file', async () => {
+    const noSums = release({ assets: release().assets.slice(0, 2) });
+    const fetch = fakeFetch({ [FEED]: () => json(noSums) });
     expect((await checkForUpdate(deps(fetch))).status).toBe('up-to-date');
+  });
+
+  it('reports an error when the checksums file cannot be downloaded', async () => {
+    const fetch = fakeFetch({ [FEED]: () => json(fx) });
+    expect((await checkForUpdate(deps(fetch))).status).toBe('error');
   });
 });

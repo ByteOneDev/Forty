@@ -121,6 +121,7 @@ function registerIpc(win: BrowserWindow): void {
     }),
     download: (info) => downloadAndVerify({ fetch }, info, process.env.FORTY_DOWNLOADS ?? app.getPath('downloads')),
     open: (path) => shell.openPath(path),
+    reveal: (path) => shell.showItemInFolder(path),
     notify: (info) => send(IPC.updateAvailable, info),
     autoEnabled: async () => (await loadSettings(settingsFile())).autoUpdateCheck,
   });

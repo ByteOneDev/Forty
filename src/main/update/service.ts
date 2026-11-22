@@ -8,7 +8,9 @@ const EVERY_MS = 86_400_000;
 interface Deps {
   check: () => Promise<CheckResult>;
   download: (info: UpdateInfo) => Promise<string>;
-  open: (path: string) => Promise<unknown>;
+  /** like shell.openPath: resolves '' on success, an error message otherwise */
+  open: (path: string) => Promise<string>;
+  reveal: (path: string) => void;
   notify: (info: UpdateInfo) => void;
   autoEnabled: () => Promise<boolean>;
 }
@@ -47,7 +49,10 @@ export class UpdateService {
     if (!this.latest) return { ok: false, message: 'Aucune mise à jour à télécharger.' };
     try {
       const path = await this.deps.download(this.latest);
-      await this.deps.open(path);
+      if (await this.deps.open(path)) {
+        this.deps.reveal(path);
+        return { ok: false, message: "Le fichier est dans Téléchargements, mais il n'a pas pu s'ouvrir. Ouvre-le toi-même." };
+      }
       return { ok: true, path };
     } catch (e) {
       if (e instanceof CorruptDownloadError) return { ok: false, message: e.message };

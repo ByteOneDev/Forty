@@ -1,13 +1,22 @@
+import { execSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
 
-const APP = join(process.cwd(), 'dist/mac-arm64/Forty.app/Contents/MacOS/Forty');
+const APPS = {
+  arm64: join(process.cwd(), 'dist/mac-arm64/Forty.app/Contents/MacOS/Forty'),
+  x64: join(process.cwd(), 'dist/mac/Forty.app/Contents/MacOS/Forty'),
+};
+const hasRosetta = (() => {
+  try { execSync('arch -x86_64 /usr/bin/true', { stdio: 'ignore' }); return true; } catch { return false; }
+})();
 
-test('the installed app opens, shows the logo and runs a real terminal', async () => {
+for (const [arch, executablePath] of Object.entries(APPS)) {
+test(`the installed ${arch} app opens, shows the logo and runs a real terminal`, async () => {
+  test.skip(arch === 'x64' && process.arch === 'arm64' && !hasRosetta, 'Rosetta is needed to run the Intel build');
   const app = await electron.launch({
-    executablePath: APP,
+    executablePath,
     env: {
       ...process.env,
       FORTY_HOME: mkdtempSync(join(tmpdir(), 'forty-home-')),
@@ -18,7 +27,8 @@ test('the installed app opens, shows the logo and runs a real terminal', async (
   });
   const page = await app.firstWindow();
   expect(await page.title()).toBe('Forty');
-  await expect(page.getByRole('img', { name: 'Forty' })).toBeVisible();
+  // Rosetta (Intel build on Apple chips) makes the first render slow.
+  await expect(page.getByRole('img', { name: 'Forty' })).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('terminal').click();
   await page.keyboard.type('echo packaged-ok');
   await page.keyboard.press('Enter');
@@ -28,3 +38,4 @@ test('the installed app opens, shows the logo and runs a real terminal', async (
   ).toBeGreaterThanOrEqual(2);
   await app.close();
 });
+}

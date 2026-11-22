@@ -14,7 +14,8 @@ describe('packaging and release config', () => {
 
   it('publishes DMGs with checksums and notes on v* tags', () => {
     const wf = read('.github/workflows/release.yml');
-    expect(wf).toMatch(/tags:\s*\[\s*'v\*'\s*\]/);
+    expect(wf).toContain("tags: ['v[0-9]+.[0-9]+.[0-9]+']");
+    expect(wf).toContain('Tag and package.json versions match');
     expect(wf).toContain('shasum -a 256');
     expect(wf).toContain('SHA256SUMS.txt');
     expect(wf).toContain('--notes-file docs/release-notes/$VERSION.md');
@@ -29,6 +30,9 @@ describe('packaging and release config', () => {
 
   it('has first release notes that explain the first launch', () => {
     expect(existsSync('docs/release-notes/0.1.0.md')).toBe(true);
-    expect(read('docs/release-notes/0.1.0.md')).toContain('Ouvrir quand même');
+    const notes = read('docs/release-notes/0.1.0.md');
+    expect(notes).toContain('Ouvrir quand même');
+    // Shown as plain text in the update banner: no markdown markup.
+    expect(notes).not.toMatch(/\*\*|`|^#/m);
   });
 });

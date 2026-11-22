@@ -14,6 +14,7 @@ function setup(over: Partial<ConstructorParameters<typeof UpdateService>[0]> = {
     check: vi.fn(async (): Promise<CheckResult> => ({ status: 'update', info })),
     download: vi.fn(async () => '/tmp/Forty-0.2.0-arm64.dmg'),
     open: vi.fn(async () => ''),
+    reveal: vi.fn(),
     notify: vi.fn(),
     autoEnabled: vi.fn(async () => true),
     ...over,
@@ -67,6 +68,17 @@ describe('UpdateService.downloadLatest', () => {
     expect(await svc.downloadLatest()).toEqual({ ok: true, path: '/tmp/Forty-0.2.0-arm64.dmg' });
     expect(deps.download).toHaveBeenCalledWith(info);
     expect(deps.open).toHaveBeenCalledWith('/tmp/Forty-0.2.0-arm64.dmg');
+  });
+
+  it('shows the file in Finder and says so when the DMG cannot be opened', async () => {
+    const reveal = vi.fn();
+    const { svc } = setup({ open: vi.fn(async () => 'Failed to open'), reveal });
+    await svc.checkNow();
+    expect(await svc.downloadLatest()).toEqual({
+      ok: false,
+      message: "Le fichier est dans Téléchargements, mais il n'a pas pu s'ouvrir. Ouvre-le toi-même.",
+    });
+    expect(reveal).toHaveBeenCalledWith('/tmp/Forty-0.2.0-arm64.dmg');
   });
 
   it('explains a corrupt download', async () => {

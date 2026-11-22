@@ -14,13 +14,14 @@ const TIMEOUT_MS = 15_000;
 
 export const requestInit = () => ({ headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
 
-async function fetchSums(fetch: FetchLike, url: string | null): Promise<Map<string, string> | null> {
+/** null: the release has no checksums file. 'error': it has one but it could not be downloaded. */
+async function fetchSums(fetch: FetchLike, url: string | null): Promise<Map<string, string> | null | 'error'> {
   if (!url) return null;
   try {
     const res = await fetch(url, requestInit());
-    return res.ok ? parseSha256Sums(await res.text()) : null;
+    return res.ok ? parseSha256Sums(await res.text()) : 'error';
   } catch {
-    return null;
+    return 'error';
   }
 }
 
@@ -36,6 +37,7 @@ export async function checkForUpdate(deps: {
     return { status: 'error' };
   }
   const sums = await fetchSums(deps.fetch, findSumsUrl(release));
+  if (sums === 'error') return { status: 'error' };
   const info = pickRelease(release, deps.arch, sums);
   if (!info || !isNewer(info.version, deps.currentVersion)) return { status: 'up-to-date' };
   return { status: 'update', info };
