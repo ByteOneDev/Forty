@@ -12,6 +12,10 @@ describe('packaging and release config', () => {
     expect(yml).toContain('appId: io.github.byteonedev.forty');
   });
 
+  it('bundles the course content with the app', () => {
+    expect(read('electron-builder.yml')).toMatch(/extraResources:[\s\S]*from: content/);
+  });
+
   it('publishes DMGs with checksums and notes on v* tags', () => {
     const wf = read('.github/workflows/release.yml');
     expect(wf).toContain("tags: ['v[0-9]+.[0-9]+.[0-9]+']");

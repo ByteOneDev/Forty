@@ -1,0 +1,7 @@
+{
+  "id": "c",
+  "title": "C",
+  "summary": "Écrire de vrais programmes, comme à la piscine.",
+  "requires": ["shell"],
+  "modules": []
+}

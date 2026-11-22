@@ -1,0 +1,33 @@
+{
+  "title": "Un script qui parle",
+  "idea": "Un [[script]], c'est une recette : une liste de [[commandes|commande]] que le Mac suit dans l'ordre.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "echo \"Il fait beau\"", "explain": "Cette ligne affiche `Il fait beau` à l'écran." },
+      { "code": "bash meteo.sh", "explain": "`bash` lit le [[script]] `meteo.sh` et lance ses lignes une par une." }
+    ]
+  },
+  "steps": [
+    "Dans l'éditeur, écris ton [[script]] `bonjour.sh` (il est déjà ouvert).",
+    "Fais-lui afficher exactement `Bonjour Forty`.",
+    "Essaie-le dans le [[terminal]] avec `bash bonjour.sh`.",
+    "Clique sur « Vérifier »."
+  ],
+  "hints": [
+    "Une seule ligne suffit dans ce [[script]].",
+    "Utilise la [[commande]] `echo`, comme dans l'exemple.",
+    "Par exemple, un script qui affiche `Coucou` contient : `echo \"Coucou\"`."
+  ],
+  "rendu": ["bonjour.sh"],
+  "editorFile": "bonjour.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "bonjour.sh affiche Bonjour Forty",
+      "script": "bonjour.sh",
+      "stdout": "Bonjour Forty\n",
+      "hint": "Attention aux majuscules : `Bonjour Forty`."
+    }
+  ]
+}

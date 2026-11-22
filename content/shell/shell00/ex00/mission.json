@@ -1,0 +1,32 @@
+{
+  "title": "Ton premier fichier",
+  "idea": "Un [[fichier]], c'est comme une feuille : on écrit dedans et on la range.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "echo \"Salut\" > mot", "explain": "`echo` répète le texte `Salut`. Le signe `>` l'envoie dans un [[fichier]] nommé `mot` au lieu de l'écran." },
+      { "code": "cat mot", "explain": "`cat` affiche ce qu'il y a dans le [[fichier]] `mot`. Tu dois voir `Salut`." }
+    ]
+  },
+  "steps": [
+    "Ouvre le [[terminal]] en bas : il est déjà dans le bon [[dossier]].",
+    "Crée un [[fichier]] nommé `z` (en minuscule).",
+    "Écris la lettre `Z` (en majuscule) dedans, suivie d'un retour à la ligne.",
+    "Clique sur « Vérifier »."
+  ],
+  "hints": [
+    "Regarde l'exemple : il fait presque la même chose.",
+    "La [[commande]] `echo` ajoute toute seule le retour à la ligne à la fin.",
+    "Par exemple, pour écrire `A` dans un fichier `a` : `echo \"A\" > a`. À toi d'adapter."
+  ],
+  "rendu": ["z"],
+  "editorFile": "z",
+  "tests": [
+    {
+      "kind": "file",
+      "name": "Le fichier z contient Z",
+      "expect": { "path": "z", "type": "file", "content": "Z\n" },
+      "hint": "Le nom du fichier est `z` en minuscule, le texte est `Z` en majuscule."
+    }
+  ]
+}

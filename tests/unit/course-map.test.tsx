@@ -49,6 +49,7 @@ describe('CourseMap', () => {
     await renderMap(emptyProgress(), new Error("Error invoking remote method 'course:catalog': Error: shell/course.json : JSON invalide"));
     expect(await screen.findByText('Les cours n\'ont pas pu être chargés.')).toBeTruthy();
     expect(screen.getByText('shell/course.json : JSON invalide')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Brouillon/ })).toBeTruthy();
   });
 });
 

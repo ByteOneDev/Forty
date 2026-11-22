@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { launchApp } from './helpers';
+import { launchApp, openScratch } from './helpers';
 
 async function run(page: Page, command: string) {
   await page.getByTestId('terminal').click();
@@ -18,6 +18,7 @@ async function columns(page: Page, tag: string): Promise<number> {
 
 test('runs commands in a real shell', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   await run(page, 'echo forty-ok');
   await expect(page.getByTestId('terminal').getByText('forty-ok', { exact: false }).last()).toBeVisible({ timeout: 5000 });
   await app.close();
@@ -25,6 +26,7 @@ test('runs commands in a real shell', async () => {
 
 test('offers to restart after exit', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   await run(page, 'exit');
   await expect(page.getByText("Le terminal s'est fermé")).toBeVisible({ timeout: 5000 });
   await page.getByRole('button', { name: 'Relancer' }).click();
@@ -35,6 +37,7 @@ test('offers to restart after exit', async () => {
 
 test('reflows when the window is resized', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   const before = await columns(page, 'avant');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1000, 700));
   await expect.poll(() => columns(page, `apres${Date.now() % 1000}`), { timeout: 8000 }).not.toBe(before);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CheckReport, MissionInfo, MissionRef } from '@shared/course';
 import { missionKey } from '@shared/course';
 import { Markup } from './Markup';
@@ -42,6 +42,10 @@ function Mission({ mission, onOpen }: { mission: OpenMission; onOpen?(r: Mission
   const [checking, setChecking] = useState(false);
   const [report, setReport] = useState<CheckReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const reportBox = useRef<HTMLDivElement>(null);
+
+  // The result appears under the buttons: bring it into view.
+  useEffect(() => { if (report) reportBox.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [report]);
 
   // Progress arrives after the first render: catch up once it is known.
   useEffect(() => { if (saved) setHints((h) => Math.max(h, saved.hintsShown)); }, [saved?.hintsShown]);
@@ -125,7 +129,7 @@ function Mission({ mission, onOpen }: { mission: OpenMission; onOpen?(r: Mission
         {error && <p className="error-line" role="alert">{error}</p>}
 
         {report && (
-          <div className="report" role="status">
+          <div ref={reportBox} className="report" role="status">
             <ul className="report-items">
               {report.items.map((it, i) => (
                 <li key={i} className={it.ok ? 'item-ok' : 'item-ko'}>

@@ -29,6 +29,9 @@ test(`the installed ${arch} app opens, shows the logo and runs a real terminal`,
   expect(await page.title()).toBe('Forty');
   // Rosetta (Intel build on Apple chips) makes the first render slow.
   await expect(page.getByRole('img', { name: 'Forty' })).toBeVisible({ timeout: 20_000 });
+  // The course files are bundled in the app's Resources.
+  await expect(page.getByRole('region', { name: 'Shell' })).toContainText('Ouvert', { timeout: 10_000 });
+  await page.getByRole('button', { name: /Brouillon/ }).click();
   await page.getByTestId('terminal').click();
   await page.keyboard.type('echo packaged-ok');
   await page.keyboard.press('Enter');

@@ -1,0 +1,7 @@
+{
+  "id": "python",
+  "title": "Python",
+  "summary": "Un langage simple pour automatiser plein de choses.",
+  "requires": ["shell"],
+  "modules": []
+}

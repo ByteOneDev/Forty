@@ -20,6 +20,14 @@ function badge(state: State, course: CourseInfo, titles: Map<string, string>): s
 export function CourseMap({ onOpenModule, onOpenScratch }: Props) {
   const { catalog, error, progress } = useCourse();
 
+  const scratch = (
+    <button type="button" className="card scratch-card" onClick={onOpenScratch}>
+      <strong>Brouillon</strong>
+      <span className="card-text">Un espace libre pour essayer.</span>
+    </button>
+  );
+
+  // Broken course files must not hide the Brouillon.
   if (error) {
     return (
       <div className="page">
@@ -27,6 +35,7 @@ export function CourseMap({ onOpenModule, onOpenScratch }: Props) {
           <p>Les cours n'ont pas pu être chargés.</p>
           <details><summary>Détail</summary><pre>{error}</pre></details>
         </div>
+        <div className="card-grid">{scratch}</div>
       </div>
     );
   }
@@ -68,10 +77,7 @@ export function CourseMap({ onOpenModule, onOpenScratch }: Props) {
             </section>
           );
         })}
-        <button type="button" className="card scratch-card" onClick={onOpenScratch}>
-          <strong>Brouillon</strong>
-          <span className="card-text">Un espace libre pour essayer.</span>
-        </button>
+        {scratch}
       </div>
     </div>
   );

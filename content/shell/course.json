@@ -1,0 +1,7 @@
+{
+  "id": "shell",
+  "title": "Shell",
+  "summary": "Parler à ton Mac avec des commandes. C'est la base de tout : on commence ici.",
+  "requires": [],
+  "modules": ["shell00"]
+}

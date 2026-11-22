@@ -16,3 +16,9 @@ export async function launchApp(env: Record<string, string> = {}): Promise<{
   await page.waitForLoadState('domcontentloaded');
   return { app, page, home, userData };
 }
+
+/** The app opens on the course map: go to the free « Brouillon » screen (editor + terminal). */
+export async function openScratch(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Brouillon/ }).click();
+  await page.getByTestId('editor').waitFor();
+}

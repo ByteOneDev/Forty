@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { launchApp } from './helpers';
+import { launchApp, openScratch } from './helpers';
 
 test('the main window cannot navigate away from Forty', async () => {
   const { app, page } = await launchApp();
@@ -31,6 +31,7 @@ test('pages cannot open new Electron windows', async () => {
 
 test('reloading the page does not leave old shells running', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   const pid = await app.evaluate(() => process.pid);
   const shells = () => {
     const rows = execSync('ps -A -o ppid=,comm=').toString().trim().split('\n');
@@ -41,6 +42,7 @@ test('reloading the page does not leave old shells running', async () => {
   };
   await expect.poll(shells, { timeout: 5000 }).toBe(1);
   await page.reload();
+  await openScratch(page);
   await page.getByTestId('terminal').waitFor();
   await page.waitForTimeout(1500);
   expect(shells()).toBe(1);

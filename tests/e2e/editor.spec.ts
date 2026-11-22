@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { launchApp } from './helpers';
+import { launchApp, openScratch } from './helpers';
 
 test('shows the main screen panels', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   await expect(page.getByText("Ta mission s'affichera ici.")).toBeVisible();
   await expect(page.getByRole('button', { name: 'Réglages' })).toBeVisible();
   await expect(page.getByTestId('terminal')).toBeVisible();
@@ -13,6 +14,7 @@ test('shows the main screen panels', async () => {
 
 test('opens brouillon.sh and saves it with Cmd+S', async () => {
   const { app, page, home } = await launchApp();
+  await openScratch(page);
   const editor = page.getByTestId('editor');
   await expect(editor.locator('.view-lines')).toContainText('Bonjour Forty', { timeout: 10000 });
   await editor.locator('.view-lines').click();
@@ -28,6 +30,7 @@ test('opens brouillon.sh and saves it with Cmd+S', async () => {
 
 test('saves the code automatically without Cmd+S', async () => {
   const { app, page, home } = await launchApp();
+  await openScratch(page);
   const editor = page.getByTestId('editor');
   await expect(editor.locator('.view-lines')).toContainText('Bonjour Forty', { timeout: 10000 });
   await editor.locator('.view-lines').click();
@@ -39,6 +42,7 @@ test('saves the code automatically without Cmd+S', async () => {
 
 test('the workspace fills the window down to the bottom', async () => {
   const { app, page } = await launchApp();
+  await openScratch(page);
   const box = await page.locator('main.workspace').boundingBox();
   const height = await page.evaluate(() => window.innerHeight);
   expect(box!.y + box!.height).toBeGreaterThan(height - 20);

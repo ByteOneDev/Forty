@@ -1,0 +1,7 @@
+{
+  "id": "git",
+  "title": "Git",
+  "summary": "Garder l'historique de ton travail et le partager.",
+  "requires": ["shell"],
+  "modules": []
+}
