@@ -39,10 +39,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 }
 .topbar button { -webkit-app-region: no-drag; }
 .topbar-logo { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; font-size: 1.05em; }
-.topbar-logo-dot {
-  width: 22px; height: 22px; border-radius: 7px;
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-}
 .topbar-crumb {
   color: var(--text-muted); padding: var(--space-1) var(--space-3);
   background: var(--surface); border-radius: var(--radius-md); font-size: 0.9em;

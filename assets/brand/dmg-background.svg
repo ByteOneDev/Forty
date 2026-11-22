@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 380" width="540" height="380">
+  <rect width="540" height="380" fill="#15172a"/>
+  <g transform="translate(24 22) scale(0.22)">
+    <g fill="#cdd3f5"><rect x="6" y="6" width="6" height="6"/><rect x="15" y="0" width="12" height="12"/><rect x="30" y="0" width="12" height="12"/><rect x="45" y="0" width="12" height="12"/><rect x="60" y="0" width="12" height="12"/><rect x="0" y="15" width="12" height="12"/><rect x="0" y="30" width="12" height="12"/><rect x="0" y="45" width="12" height="12"/><rect x="15" y="45" width="12" height="12"/><rect x="30" y="45" width="12" height="12"/><rect x="45" y="45" width="12" height="12"/><rect x="60" y="45" width="6" height="6"/><rect x="0" y="60" width="12" height="12"/><rect x="0" y="75" width="12" height="12"/><rect x="0" y="90" width="12" height="12"/></g>
+    <rect x="80" y="75" width="12" height="27" fill="#a98bf5"/>
+  </g>
+  <text x="270" y="78" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', sans-serif" font-size="20" font-weight="600" fill="#cdd3f5">Glisse Forty dans Applications</text>
+  <path d="M212 190 H318" stroke="#a98bf5" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M304 174 L324 190 L304 206" stroke="#a98bf5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="270" y="318" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', sans-serif" font-size="13" font-weight="600" fill="#8f97c2">Première ouverture :</text>
+  <text x="270" y="338" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', sans-serif" font-size="13" fill="#8f97c2">Réglages Système › Confidentialité et sécurité › Ouvrir quand même</text>
+</svg>

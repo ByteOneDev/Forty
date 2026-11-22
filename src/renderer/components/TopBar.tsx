@@ -1,3 +1,5 @@
+import { FortyMark } from './FortyMark';
+
 interface Props {
   crumb: string;
   onOpenSettings(): void;
@@ -16,7 +18,7 @@ export function TopBar({ crumb, onOpenSettings }: Props) {
   return (
     <header className="topbar">
       <div className="topbar-logo">
-        <span className="topbar-logo-dot" aria-hidden="true" />
+        <FortyMark size={22} />
         Forty
       </div>
       <span className="topbar-crumb">{crumb}</span>
