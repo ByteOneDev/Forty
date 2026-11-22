@@ -47,3 +47,18 @@ export const IPC = {
   ptyData: (id: string) => `pty:data:${id}`,
   ptyExit: (id: string) => `pty:exit:${id}`,
 } as const;
+
+export type Arch = 'arm64' | 'x64';
+
+export interface UpdateInfo {
+  /** without "v" */
+  version: string;
+  /** release body, plain text */
+  notes: string;
+  dmgName: string;
+  dmgUrl: string;
+  /** lower-case hex */
+  sha256: string;
+  /** html_url of the release */
+  pageUrl: string;
+}
