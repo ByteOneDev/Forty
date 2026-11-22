@@ -1,0 +1,13 @@
+{
+  "title": "Le fichier z",
+  "idea": "Un [[fichier]], c'est une feuille où l'on écrit.",
+  "example": { "language": "shell", "lines": [
+    { "code": "echo A > a", "explain": "Écrit `A` dans le fichier `a`." },
+    { "code": "cat a", "explain": "Affiche ce qu'il y a dans `a`." }
+  ] },
+  "steps": ["Crée le fichier `z`.", "Écris `Z` dedans.", "Termine par un retour à la ligne."],
+  "hints": ["Pense à `echo`.", "Utilise `>` pour écrire dans un fichier.", "Par exemple : `echo B > b`."],
+  "rendu": ["z"],
+  "editorFile": "z",
+  "tests": [{ "kind": "file", "name": "z contient Z", "expect": { "path": "z", "content": "Z\n" } }]
+}

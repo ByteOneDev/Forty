@@ -1,0 +1,1 @@
+{ "id": "suite", "title": "Suite", "summary": "Après la démo.", "requires": ["demo"], "modules": ["suite00"] }

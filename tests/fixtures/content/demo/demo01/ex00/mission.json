@@ -1,0 +1,10 @@
+{
+  "title": "Le fichier a",
+  "idea": "On recommence.",
+  "example": { "language": "shell", "lines": [{ "code": "touch b", "explain": "Crée `b`." }] },
+  "steps": ["Crée `a`.", "C'est tout.", "Vérifie."],
+  "hints": ["`touch`.", "`touch a`… presque.", "Par exemple : `touch c`."],
+  "rendu": ["a"],
+  "editorFile": null,
+  "tests": [{ "kind": "file", "name": "a existe", "expect": { "path": "a" } }]
+}

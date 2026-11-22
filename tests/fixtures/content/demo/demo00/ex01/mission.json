@@ -1,0 +1,10 @@
+{
+  "title": "Bonjour",
+  "idea": "Un script, c'est une liste de commandes.",
+  "example": { "language": "shell", "lines": [{ "code": "echo Salut", "explain": "Affiche `Salut`." }] },
+  "steps": ["Crée `hello.sh`.", "Fais-lui afficher `Bonjour`.", "Vérifie."],
+  "hints": ["Pense à `echo`.", "Une seule ligne suffit.", "Par exemple : `echo Salut`."],
+  "rendu": ["hello.sh"],
+  "editorFile": "hello.sh",
+  "tests": [{ "kind": "script", "name": "hello.sh affiche Bonjour", "script": "hello.sh", "stdout": "Bonjour\n" }]
+}

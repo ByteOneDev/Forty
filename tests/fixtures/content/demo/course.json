@@ -1,0 +1,1 @@
+{ "id": "demo", "title": "Démo", "summary": "Un petit cours pour les tests.", "requires": [], "modules": ["demo00", "demo01"] }
