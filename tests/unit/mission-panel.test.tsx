@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CheckReport } from '@shared/course';
 import { CourseProvider } from '../../src/renderer/state/course-context';
 import { MissionPanel } from '../../src/renderer/components/MissionPanel';
+import { registerFlush } from '../../src/renderer/state/editor-flush';
 import { emptyProgress, fixtureCatalog, stubCourse } from './fixtures/course-ui';
 
 afterEach(cleanup);
@@ -75,6 +76,35 @@ describe('MissionPanel', () => {
     const { course } = await renderPanel();
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     expect(course.setSteps).toHaveBeenCalledWith(EX00, [1]);
+  });
+
+  it('reloads the progress after a step or a hint, so coming back shows them', async () => {
+    const { course } = await renderPanel();
+    const before = (course.progress as ReturnType<typeof vi.fn>).mock.calls.length;
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    await waitFor(() => expect((course.progress as ReturnType<typeof vi.fn>).mock.calls.length).toBe(before + 1));
+    fireEvent.click(screen.getByRole('button', { name: '💡 Je bloque' }));
+    await waitFor(() => expect((course.progress as ReturnType<typeof vi.fn>).mock.calls.length).toBe(before + 2));
+  });
+
+  it('gives one hint per click, even on a double-click', async () => {
+    const { course } = await renderPanel();
+    const btn = screen.getByRole('button', { name: '💡 Je bloque' });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await screen.findByText('Indice 1');
+    expect(course.revealHint).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the open file before checking it', async () => {
+    const order: string[] = [];
+    const { course } = await renderPanel();
+    (course.verify as ReturnType<typeof vi.fn>).mockImplementation(async () => { order.push('verify'); return { ok: true, items: [] }; });
+    const off = registerFlush(async () => { await new Promise((r) => setTimeout(r, 20)); order.push('save'); });
+    fireEvent.click(screen.getByRole('button', { name: '✓ Vérifier' }));
+    await screen.findByText('Bravo ! Mission réussie.');
+    off();
+    expect(order).toEqual(['save', 'verify']);
   });
 
   it('explains a failed check', async () => {

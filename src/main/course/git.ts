@@ -13,8 +13,13 @@ export function run(cmd: string, args: string[], opts: { cwd?: string; timeoutMs
   });
 }
 
-// The student's own Git settings must not break a hand-in (signing, hooks, branch name).
-export const SAFE_GIT_FLAGS = ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-c', 'init.defaultBranch=main'];
+// The student's own Git settings must not break a hand-in: signing, hooks, branch name,
+// line endings (would turn Z\n into Z\r\n) and a global ignore list (could skip *.sh).
+export const SAFE_GIT_FLAGS = [
+  '-c', 'commit.gpgsign=false', '-c', 'push.gpgSign=false', '-c', 'core.hooksPath=/dev/null',
+  '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false', '-c', 'core.eol=lf',
+  '-c', 'core.excludesFile=/dev/null',
+];
 
 export function gitEnv(): NodeJS.ProcessEnv {
   return { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };

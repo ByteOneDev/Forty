@@ -36,6 +36,18 @@ test('a mission, from Vérifier to the Moulinette', async () => {
   await app.close();
 });
 
+test('Vérifier checks what was just typed, without waiting for the autosave', async () => {
+  const { app, page } = await launchApp({ FORTY_CONTENT: CONTENT });
+  await openEx00(page);
+  const editor = page.getByTestId('editor');
+  await editor.locator('.view-lines').click();
+  await page.keyboard.type('Z');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '✓ Vérifier' }).click();
+  await expect(page.getByText('Bravo ! Mission réussie.')).toBeVisible({ timeout: 10_000 });
+  await app.close();
+});
+
 test('the terminal of a mission starts in its folder', async () => {
   const { app, page } = await launchApp({ FORTY_CONTENT: CONTENT });
   await openEx00(page);

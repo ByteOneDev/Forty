@@ -3,6 +3,7 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import { monaco, monacoThemeName } from '../monaco';
 import { useSettings } from '../state/settings-context';
 import { codeFontFamily } from '../fonts/fonts';
+import { registerFlush } from '../state/editor-flush';
 
 /** Monaco language from the file extension. */
 export function languageOf(file: string): string {
@@ -18,6 +19,16 @@ export function EditorPane({ file: FILE }: { file: string }) {
   const [saved, setSaved] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const autoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pending = useRef<(() => Promise<void>) | null>(null);
+
+  // « Vérifier » asks for a save right away instead of waiting for the autosave.
+  useEffect(() => registerFlush(async () => {
+    const save = pending.current;
+    if (!save) return;
+    clearTimeout(autoTimer.current);
+    pending.current = null;
+    await save();
+  }), []);
 
   useEffect(() => {
     window.forty.fs.readText(FILE).then((t) => setText(t ?? ''));
@@ -31,6 +42,7 @@ export function EditorPane({ file: FILE }: { file: string }) {
   const onMount: OnMount = (editor) => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, async () => {
       clearTimeout(autoTimer.current);
+      pending.current = null;
       await window.forty.fs.writeText(FILE, editor.getValue());
       setSaved(true);
       clearTimeout(savedTimer.current);
@@ -39,7 +51,12 @@ export function EditorPane({ file: FILE }: { file: string }) {
     // Beginners forget Cmd+S: also save quietly 800 ms after typing stops.
     editor.onDidChangeModelContent(() => {
       clearTimeout(autoTimer.current);
-      autoTimer.current = setTimeout(() => void window.forty.fs.writeText(FILE, editor.getValue()), 800);
+      pending.current = () => window.forty.fs.writeText(FILE, editor.getValue());
+      autoTimer.current = setTimeout(() => {
+        const save = pending.current;
+        pending.current = null;
+        void save?.();
+      }, 800);
     });
     editor.focus();
   };

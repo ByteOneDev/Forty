@@ -13,12 +13,18 @@ export async function ensureModuleRepo(moduleDir: string, bareDir: string): Prom
   if (!(await exists(join(bareDir, 'HEAD')))) {
     await must(runGit(bareDir, ['init', '--bare', '.']));
   }
+  // The push runs hooks inside the bare repo, where -c flags do not reach: turn them off there.
+  await must(runGit(bareDir, ['--git-dir', bareDir, 'config', 'core.hooksPath', '/dev/null']));
   if (!(await exists(join(moduleDir, '.git')))) {
     await must(runGit(moduleDir, ['init', '.']));
     await must(runGit(moduleDir, ['symbolic-ref', 'HEAD', 'refs/heads/main']));
-    // A practice repo: a neutral name, never the student's real one.
-    await must(runGit(moduleDir, ['config', 'user.name', 'Moi']));
-    await must(runGit(moduleDir, ['config', 'user.email', 'moi@forty.local']));
+  }
+  // Checked every time, so a half-made repo is repaired.
+  // A practice repo: a neutral name, never the student's real one.
+  for (const [key, value] of [['user.name', 'Moi'], ['user.email', 'moi@forty.local']]) {
+    if ((await runGit(moduleDir, ['config', '--local', key])).code !== 0) {
+      await must(runGit(moduleDir, ['config', '--local', key, value]));
+    }
   }
   if ((await runGit(moduleDir, ['remote', 'get-url', 'origin'])).code !== 0) {
     await must(runGit(moduleDir, ['remote', 'add', 'origin', bareDir]));
@@ -43,6 +49,9 @@ const STEPS: { command: string; args: string[]; explain: string }[] = [
 
 export async function submit(moduleDir: string): Promise<SubmitResult> {
   const steps: SubmitStep[] = [];
+  // macOS disks ignore letter case, so Git would keep `Z` after a rename to `z`:
+  // forget the old list of files and let `git add -A` read the real names again.
+  await runGit(moduleDir, ['rm', '-r', '-q', '--cached', '--ignore-unmatch', '.']);
   for (const s of STEPS) {
     const r = await runGit(moduleDir, s.args);
     const output = `${r.stdout}${r.stderr}`.trim();
@@ -55,7 +64,7 @@ export async function submit(moduleDir: string): Promise<SubmitResult> {
 }
 
 export async function pushedCommit(bareDir: string): Promise<string | null> {
-  const r = await runGit(bareDir, ['rev-parse', '--verify', '--quiet', 'refs/heads/main']);
+  const r = await runGit(bareDir, ['--git-dir', bareDir, 'rev-parse', '--verify', '--quiet', 'refs/heads/main']);
   return r.code === 0 ? r.stdout.trim() : null;
 }
 

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -102,4 +102,50 @@ describe('rendu', () => {
     expect(r.ok).toBe(true);
     expect(await pushedCommit(bareDir)).toMatch(/^[0-9a-f]{40}$/);
   });
+
+  it('hands in a file renamed only by its letter case', async () => {
+    const { moduleDir, bareDir } = setup();
+    await ensureModuleRepo(moduleDir, bareDir);
+    mkdirSync(join(moduleDir, 'ex00'));
+    writeFileSync(join(moduleDir, 'ex00', 'Z'), 'Z\n');
+    await submit(moduleDir);
+    renameSync(join(moduleDir, 'ex00', 'Z'), join(moduleDir, 'ex00', 'z'));
+    expect((await submit(moduleDir)).ok).toBe(true);
+    const dest = tmp();
+    await exportPushed(bareDir, dest);
+    expect(readdirSync(join(dest, 'ex00'))).toEqual(['z']);
+  });
+
+  it('ignores server hooks, signed pushes, line-ending and global ignore settings', async () => {
+    const hooks = tmp();
+    for (const hook of ['pre-receive', 'update', 'pre-push']) {
+      writeFileSync(join(hooks, hook), '#!/bin/sh\nexit 1\n');
+      chmodSync(join(hooks, hook), 0o755);
+    }
+    const excludes = join(tmp(), 'ignore');
+    writeFileSync(excludes, '*.sh\n');
+    writeFileSync(globalFile, `[core]\n\thooksPath = ${hooks}\n\tautocrlf = true\n\texcludesFile = ${excludes}\n[push]\n\tgpgSign = true\n`);
+    const { moduleDir, bareDir } = setup();
+    await ensureModuleRepo(moduleDir, bareDir);
+    mkdirSync(join(moduleDir, 'ex00'));
+    writeFileSync(join(moduleDir, 'ex00', 'z'), 'Z\n');
+    writeFileSync(join(moduleDir, 'ex00', 's.sh'), 'echo hi\n');
+    const r = await submit(moduleDir);
+    expect(r.steps.map((s) => s.output).join('\n')).not.toMatch(/fatal|declined|error/);
+    expect(r.ok).toBe(true);
+    const dest = tmp();
+    await exportPushed(bareDir, dest);
+    expect(readFileSync(join(dest, 'ex00', 'z'), 'utf8')).toBe('Z\n');
+    expect(existsSync(join(dest, 'ex00', 's.sh'))).toBe(true);
+  });
+
+  it('repairs a half-made repo and never uses the real name', async () => {
+    const { moduleDir, bareDir } = setup();
+    mkdirSync(moduleDir, { recursive: true });
+    execFileSync('git', ['init', '-q', moduleDir]);
+    await ensureModuleRepo(moduleDir, bareDir);
+    expect(execFileSync('git', ['-C', moduleDir, 'config', '--local', 'user.name']).toString().trim()).toBe('Moi');
+    expect(execFileSync('git', ['-C', moduleDir, 'config', '--local', 'user.email']).toString().trim()).toBe('moi@forty.local');
+  });
 });
+

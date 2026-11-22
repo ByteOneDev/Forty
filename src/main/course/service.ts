@@ -36,6 +36,7 @@ export class CourseService {
   private readonly pub: Catalog;
   private readonly git: { installed(): Promise<boolean> };
   private readonly running = new Set<string>();
+  private readonly repos = new Map<string, Promise<void>>();
 
   constructor(private deps: CourseDeps) {
     this.pub = toPublic(deps.catalog);
@@ -87,6 +88,15 @@ export class CourseService {
     if (moduleState(this.pub, await this.progress(), r) === 'locked') throw new Error(LOCKED);
   }
 
+  /** One repo setup at a time per module: two at once make Git fail on its lock files. */
+  private ensureRepo(r: ModuleRef): Promise<void> {
+    const key = moduleKey(r);
+    const prev = this.repos.get(key) ?? Promise.resolve();
+    const next = prev.catch(() => {}).then(() => ensureModuleRepo(this.moduleDir(r), this.bareDir(r)));
+    this.repos.set(key, next);
+    return next;
+  }
+
   private moduleDir(r: ModuleRef) { return join(this.deps.root, r.course, r.module); }
   private bareDir(r: ModuleRef) { return join(this.deps.vogsphere, r.course, `${r.module}.git`); }
 
@@ -95,7 +105,10 @@ export class CourseService {
     await this.assertMissionOpen(r);
     const dir = `${r.course}/${r.module}/${r.mission}`;
     await mkdir(join(this.deps.root, dir), { recursive: true });
-    if (await this.git.installed()) await ensureModuleRepo(this.moduleDir(r), this.bareDir(r));
+    // « Vérifier » works without Git: a Git problem must not block the mission (« Rendre » retries).
+    if (await this.git.installed()) {
+      await this.ensureRepo(r).catch((e) => console.error('[forty] module repo:', e));
+    }
     return { dir };
   }
 
@@ -136,7 +149,11 @@ export class CourseService {
     this.module(r);
     await this.assertModuleOpen(r);
     if (!(await this.git.installed())) return { ok: false, steps: [], message: NO_GIT };
-    await ensureModuleRepo(this.moduleDir(r), this.bareDir(r));
+    try {
+      await this.ensureRepo(r);
+    } catch (e) {
+      return { ok: false, steps: [], message: `Le rendu n'a pas pu être préparé : ${e instanceof Error ? e.message : String(e)}` };
+    }
     return submit(this.moduleDir(r));
   }
 

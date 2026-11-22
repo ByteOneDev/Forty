@@ -3,6 +3,7 @@ import type { CheckReport, MissionInfo, MissionRef } from '@shared/course';
 import { missionKey } from '@shared/course';
 import { Markup } from './Markup';
 import { cleanError, useCourse } from '../state/course-context';
+import { flushEditors } from '../state/editor-flush';
 
 export interface OpenMission {
   ref: MissionRef;
@@ -51,18 +52,32 @@ function Mission({ mission, onOpen }: { mission: OpenMission; onOpen?(r: Mission
   useEffect(() => { if (saved) setHints((h) => Math.max(h, saved.hintsShown)); }, [saved?.hintsShown]);
   useEffect(() => { if (saved) setSteps(saved.steps); }, [saved?.steps.join(',')]);
 
+  const [hinting, setHinting] = useState(false);
+
+  // Each change is saved, then the shared progress is reloaded, so coming back shows it.
   const toggleStep = (i: number) => {
     const nextSteps = steps.includes(i) ? steps.filter((s) => s !== i) : [...steps, i].sort();
     setSteps(nextSteps);
-    void window.forty.course.setSteps(ref, nextSteps);
+    void window.forty.course.setSteps(ref, nextSteps).then(refresh);
   };
 
-  const revealHint = async () => setHints(await window.forty.course.revealHint(ref));
+  // Disabled while waiting: a double-click must not show two hints at once.
+  const revealHint = async () => {
+    if (hinting) return;
+    setHinting(true);
+    try {
+      setHints(await window.forty.course.revealHint(ref));
+      await refresh();
+    } finally {
+      setHinting(false);
+    }
+  };
 
   const verify = async () => {
     setChecking(true);
     setError(null);
     try {
+      await flushEditors();
       const r = await window.forty.course.verify(ref);
       setReport(r);
       if (r.ok) await refresh();
@@ -119,7 +134,7 @@ function Mission({ mission, onOpen }: { mission: OpenMission; onOpen?(r: Mission
         )}
 
         <div className="actions">
-          <button type="button" className="btn" disabled={hints >= 3} onClick={revealHint}>
+          <button type="button" className="btn" disabled={hints >= 3 || hinting} onClick={revealHint}>
             {hints >= 3 ? "Plus d'indice" : '💡 Je bloque'}
           </button>
           <button type="button" className="btn btn-primary" disabled={checking} onClick={verify}>

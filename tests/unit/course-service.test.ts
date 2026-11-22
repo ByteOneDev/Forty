@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -46,6 +46,19 @@ describe('CourseService', () => {
     expect(existsSync(join(root, 'demo/demo00/ex00'))).toBe(true);
     expect(existsSync(join(root, 'demo/demo00/.git'))).toBe(true);
     expect(existsSync(join(data, 'vogsphere/demo/demo00.git/HEAD'))).toBe(true);
+  });
+
+  it('opens the same mission twice at once', async () => {
+    const { svc } = setup();
+    const both = await Promise.all([svc.open(EX00), svc.open(EX00), svc.open(EX00)]);
+    expect(both.map((x) => x.dir)).toEqual(['demo/demo00/ex00', 'demo/demo00/ex00', 'demo/demo00/ex00']);
+  });
+
+  it('still opens a mission when Git fails', async () => {
+    const { svc, root } = setup();
+    mkdirSync(join(root, 'demo/demo00'), { recursive: true });
+    writeFileSync(join(root, 'demo/demo00/.git'), 'not a repo');
+    expect(await svc.open(EX00)).toEqual({ dir: 'demo/demo00/ex00' });
   });
 
   it('refuses locked missions and unknown refs', async () => {
