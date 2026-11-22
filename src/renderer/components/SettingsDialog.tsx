@@ -157,6 +157,12 @@ export function SettingsDialog({ onClose, onCheckResult }: Props) {
             <p className="sample">{SAMPLE}</p>
           </section>
 
+          <section className="settings-section">
+            <h3>Moulinette</h3>
+            <Slider label="Attente entre deux Moulinettes" value={settings.moulinetteCooldownMin} min={0} max={60} step={5}
+              format={(v) => `${v} min`} onChange={set('moulinetteCooldownMin')} />
+          </section>
+
           <UpdatesSection onCheckResult={onCheckResult} />
         </div>
       </div>

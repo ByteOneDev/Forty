@@ -18,7 +18,7 @@ export class PtyManager {
 
   constructor(private spawnFn: SpawnFn, private opts: { shell: string; cwd: string }) {}
 
-  spawn(onData: (id: string, d: string) => void, onExit: (id: string, code: number) => void): string {
+  spawn(onData: (id: string, d: string) => void, onExit: (id: string, code: number) => void, cwd?: string): string {
     const id = `pty-${this.next++}`;
     const env: Record<string, string> = {
       ...(process.env as Record<string, string>),
@@ -28,7 +28,7 @@ export class PtyManager {
       LANG: process.env.LANG || 'fr_FR.UTF-8',
     };
     // Login shell, like Terminal.app, so ~/.zprofile (Homebrew paths…) is read.
-    const pty = this.spawnFn(this.opts.shell, ['-l'], { cwd: this.opts.cwd, cols: 80, rows: 24, env });
+    const pty = this.spawnFn(this.opts.shell, ['-l'], { cwd: cwd ?? this.opts.cwd, cols: 80, rows: 24, env });
     this.ptys.set(id, pty);
     pty.onData((d) => onData(id, d));
     pty.onExit(({ exitCode }) => {

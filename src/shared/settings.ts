@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   letterSpacing: 0,
   lineHeight: 1.6,
   autoUpdateCheck: true,
+  moulinetteCooldownMin: 15,
 };
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -33,5 +34,6 @@ export function normalizeSettings(raw: unknown): Settings {
     letterSpacing: clamp(r.letterSpacing, 0, 0.2, d.letterSpacing),
     lineHeight: clamp(r.lineHeight, 1.2, 2.2, d.lineHeight),
     autoUpdateCheck: typeof r.autoUpdateCheck === 'boolean' ? r.autoUpdateCheck : d.autoUpdateCheck,
+    moulinetteCooldownMin: Math.round(clamp(r.moulinetteCooldownMin, 0, 60, d.moulinetteCooldownMin)),
   };
 }

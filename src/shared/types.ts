@@ -19,7 +19,13 @@ export interface Settings {
   lineHeight: number;
   /** check GitHub for a new version at launch and every 24 h */
   autoUpdateCheck: boolean;
+  /** minutes to wait between two Moulinette runs on a module, 0–60 */
+  moulinetteCooldownMin: number;
 }
+
+import type {
+  Catalog, CheckReport, MissionRef, ModuleRef, MoulinetteOutcome, Progress, SubmitResult,
+} from './course';
 
 export type CheckResult = { status: 'update'; info: UpdateInfo } | { status: 'up-to-date' } | { status: 'error' };
 export type DownloadOutcome = { ok: true; path: string } | { ok: false; message: string };
@@ -36,8 +42,22 @@ export interface FortyApi {
     readText(rel: string): Promise<string | null>;
     writeText(rel: string, content: string): Promise<void>;
   };
+  course: {
+    /** rejects with the content error message if the course files are broken */
+    catalog(): Promise<Catalog>;
+    progress(): Promise<Progress>;
+    /** dir is relative to ~/Forty, e.g. "shell/shell00/ex00" */
+    open(r: MissionRef): Promise<{ dir: string }>;
+    setSteps(r: MissionRef, steps: number[]): Promise<void>;
+    /** new hintsShown, max 3 */
+    revealHint(r: MissionRef): Promise<number>;
+    verify(r: MissionRef): Promise<CheckReport>;
+    submit(r: ModuleRef): Promise<SubmitResult>;
+    moulinette(r: ModuleRef): Promise<MoulinetteOutcome>;
+  };
   pty: {
-    spawn(): Promise<string>;
+    /** cwd: folder relative to ~/Forty (default: ~/Forty) */
+    spawn(cwd?: string): Promise<string>;
     write(id: string, data: string): void;
     resize(id: string, cols: number, rows: number): void;
     kill(id: string): void;
@@ -61,6 +81,14 @@ export const IPC = {
   updateCheck: 'update:check',
   updateDownload: 'update:download',
   updateAvailable: 'update:available',
+  courseCatalog: 'course:catalog',
+  courseProgress: 'course:progress',
+  courseOpen: 'course:open',
+  courseSteps: 'course:steps',
+  courseHint: 'course:hint',
+  courseVerify: 'course:verify',
+  courseSubmit: 'course:submit',
+  courseMoulinette: 'course:moulinette',
 } as const;
 
 export type Arch = 'arm64' | 'x64';

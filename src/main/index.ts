@@ -1,15 +1,19 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import * as nodePty from 'node-pty';
 import { IPC, type Settings } from '@shared/types';
-import { userDataDir, workspaceRoot } from './paths';
+import { contentRoot, userDataDir, workspaceRoot } from './paths';
 import { loadSettings, saveSettings } from './settings-store';
-import { ensureWorkspace, readText, writeText } from './workspace';
+import { ensureWorkspace, readText, resolveInWorkspace, writeText } from './workspace';
 import { PtyManager, type SpawnFn } from './pty-manager';
 import { checkForUpdate } from './update/checker';
 import { downloadAndVerify } from './update/downloader';
 import { UpdateService } from './update/service';
+import type { CatalogFull } from '@shared/course';
+import { loadCatalog } from './course/content';
+import { CourseService } from './course/service';
 
 const FEED_URL = 'https://api.github.com/repos/ByteOneDev/Forty/releases/latest';
 
@@ -75,7 +79,7 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
-function registerIpc(win: BrowserWindow): void {
+function registerIpc(win: BrowserWindow, content: { catalog: CatalogFull } | { error: string }): void {
   const root = workspaceRoot();
   const ptys = new PtyManager(spawnPty, { shell: process.env.SHELL || '/bin/zsh', cwd: root });
 
@@ -98,8 +102,18 @@ function registerIpc(win: BrowserWindow): void {
   const send = (channel: string, ...args: unknown[]) => {
     if (!win.isDestroyed()) win.webContents.send(channel, ...args);
   };
-  handle(IPC.ptySpawn, () =>
-    ptys.spawn((id, d) => send(IPC.ptyData(id), d), (id, code) => send(IPC.ptyExit(id), code)),
+  // A shell may start in a folder of ~/Forty (the mission folder); anything else falls back to ~/Forty.
+  const ptyCwd = (rel: unknown): string => {
+    if (typeof rel !== 'string' || !rel) return root;
+    try {
+      const dir = resolveInWorkspace(root, rel);
+      return existsSync(dir) ? dir : root;
+    } catch {
+      return root;
+    }
+  };
+  handle(IPC.ptySpawn, (rel?: unknown) =>
+    ptys.spawn((id, d) => send(IPC.ptyData(id), d), (id, code) => send(IPC.ptyExit(id), code), ptyCwd(rel)),
   );
   on(IPC.ptyWrite, (id: string, d: string) => ptys.write(id, d));
   on(IPC.ptyResize, (id: string, c: number, r: number) => ptys.resize(id, c, r));
@@ -126,6 +140,30 @@ function registerIpc(win: BrowserWindow): void {
     autoEnabled: async () => (await loadSettings(settingsFile())).autoUpdateCheck,
   });
   handle(IPC.appVersion, () => __APP_VERSION__);
+
+  const course = 'catalog' in content
+    ? new CourseService({
+      catalog: content.catalog,
+      root,
+      vogsphere: join(userDataDir(), 'vogsphere'),
+      progressFile: join(userDataDir(), 'progress.json'),
+      now: () => Date.now(),
+      cooldownMin: async () => (await loadSettings(settingsFile())).moulinetteCooldownMin,
+    })
+    : null;
+  // Broken course files must not break the rest of the app (Brouillon, Réglages).
+  const withCourse = <T>(fn: (c: CourseService) => T): T => {
+    if (!course) throw new Error('error' in content ? content.error : 'Cours indisponibles');
+    return fn(course);
+  };
+  handle(IPC.courseCatalog, () => withCourse((c) => c.catalogPublic()));
+  handle(IPC.courseProgress, () => withCourse((c) => c.progress()));
+  handle(IPC.courseOpen, (r) => withCourse((c) => c.open(r)));
+  handle(IPC.courseSteps, (r, steps) => withCourse((c) => c.setSteps(r, steps)));
+  handle(IPC.courseHint, (r) => withCourse((c) => c.revealHint(r)));
+  handle(IPC.courseVerify, (r) => withCourse((c) => c.verify(r)));
+  handle(IPC.courseSubmit, (r) => withCourse((c) => c.submit(r)));
+  handle(IPC.courseMoulinette, (r) => withCourse((c) => c.moulinette(r)));
   handle(IPC.updateCheck, () => updates.checkNow());
   handle(IPC.updateDownload, () => updates.downloadLatest());
   updates.start();
@@ -134,8 +172,15 @@ function registerIpc(win: BrowserWindow): void {
 
 app.whenReady().then(async () => {
   await ensureWorkspace(workspaceRoot());
+  const content = await loadCatalog(contentRoot()).then(
+    (catalog) => ({ catalog }),
+    (e: unknown) => {
+      console.error('[forty] course content:', e);
+      return { error: e instanceof Error ? e.message : String(e) };
+    },
+  );
   const win = createWindow();
-  registerIpc(win);
+  registerIpc(win, content);
 });
 
 app.on('window-all-closed', () => app.quit());

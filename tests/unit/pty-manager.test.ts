@@ -46,6 +46,12 @@ describe('PtyManager', () => {
     expect(opts.env).toMatchObject({ TERM: 'xterm-256color', FORTY: '1' });
   });
 
+  it('can start the shell in another folder', () => {
+    const { mgr, spawn } = setup();
+    mgr.spawn(vi.fn(), vi.fn(), '/tmp/x');
+    expect((spawn as ReturnType<typeof vi.fn>).mock.calls[0][2].cwd).toBe('/tmp/x');
+  });
+
   it('sets a UTF-8 French locale when the app has none (opened from Finder)', () => {
     const saved = process.env.LANG;
     delete process.env.LANG;

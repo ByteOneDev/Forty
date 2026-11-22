@@ -22,7 +22,7 @@ describe('normalizeSettings', () => {
   it('uses the documented defaults', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       version: 1, themeId: 'minuit', uiFont: 'inter', codeFont: 'jetbrains-mono',
-      fontSize: 15, letterSpacing: 0, lineHeight: 1.6, autoUpdateCheck: true,
+      fontSize: 15, letterSpacing: 0, lineHeight: 1.6, autoUpdateCheck: true, moulinetteCooldownMin: 15,
     });
   });
 });
@@ -36,5 +36,17 @@ describe('autoUpdateCheck', () => {
   });
   it('keeps false', () => {
     expect(normalizeSettings({ autoUpdateCheck: false }).autoUpdateCheck).toBe(false);
+  });
+});
+
+describe('moulinetteCooldownMin', () => {
+  it('waits 15 minutes by default', () => {
+    expect(DEFAULT_SETTINGS.moulinetteCooldownMin).toBe(15);
+  });
+  it('stays between 0 and 60 whole minutes', () => {
+    expect(normalizeSettings({ moulinetteCooldownMin: -3 }).moulinetteCooldownMin).toBe(0);
+    expect(normalizeSettings({ moulinetteCooldownMin: 99 }).moulinetteCooldownMin).toBe(60);
+    expect(normalizeSettings({ moulinetteCooldownMin: 7.6 }).moulinetteCooldownMin).toBe(8);
+    expect(normalizeSettings({ moulinetteCooldownMin: 'x' }).moulinetteCooldownMin).toBe(15);
   });
 });

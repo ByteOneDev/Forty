@@ -1,0 +1,173 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type {
+  Catalog, CatalogFull, CheckReport, CourseFull, MissionFull, MissionRef, ModuleFull, ModuleRef,
+  MoulinetteOutcome, Progress, SubmitResult,
+} from '@shared/course';
+import { missionKey, moduleKey } from '@shared/course';
+import { cooldownLeftMs, missionState, moduleState } from '@shared/progress';
+import { findMission, findModule, toPublic } from './content';
+import { gitInstalled } from './git';
+import { gradeModule } from './moulinette';
+import { loadProgress, saveProgress } from './progress-store';
+import { ensureModuleRepo, exportPushed, submit } from './rendu';
+import { runChecks } from './runner';
+
+export interface CourseDeps {
+  catalog: CatalogFull;
+  /** ~/Forty */
+  root: string;
+  /** <userData>/vogsphere: the bare repos the Moulinette reads */
+  vogsphere: string;
+  progressFile: string;
+  now: () => number;
+  cooldownMin: () => Promise<number>;
+  git?: { installed(): Promise<boolean> };
+}
+
+const NO_GIT = "Git n'est pas encore installé sur ton Mac. Dans le terminal, tape : xcode-select --install";
+const LOCKED = "C'est encore fermé.";
+
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+export class CourseService {
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly pub: Catalog;
+  private readonly git: { installed(): Promise<boolean> };
+  private readonly running = new Set<string>();
+
+  constructor(private deps: CourseDeps) {
+    this.pub = toPublic(deps.catalog);
+    this.git = deps.git ?? { installed: gitInstalled };
+  }
+
+  catalogPublic(): Catalog {
+    return this.pub;
+  }
+
+  /** Every read and write of progress.json goes through one chain, so no write is lost. */
+  private serial<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(fn, fn);
+    this.queue = next.catch(() => {});
+    return next;
+  }
+
+  private mutate<T>(fn: (p: Progress) => T): Promise<T> {
+    return this.serial(async () => {
+      const p = await loadProgress(this.deps.progressFile);
+      const out = fn(p);
+      await saveProgress(this.deps.progressFile, p);
+      return out;
+    });
+  }
+
+  progress(): Promise<Progress> {
+    return this.serial(() => loadProgress(this.deps.progressFile));
+  }
+
+  // Refs come from the renderer: they are checked against the catalog before touching the disk.
+  private mission(r: MissionRef): MissionFull {
+    const m = r && isStr(r.course) && isStr(r.module) && isStr(r.mission) ? findMission(this.deps.catalog, r) : null;
+    if (!m) throw new Error('Mission inconnue.');
+    return m;
+  }
+
+  private module(r: ModuleRef): { mod: ModuleFull; course: CourseFull } {
+    const mod = r && isStr(r.course) && isStr(r.module) ? findModule(this.deps.catalog, r) : null;
+    if (!mod) throw new Error('Module inconnu.');
+    return { mod, course: this.deps.catalog.courses.find((c) => c.id === r.course)! };
+  }
+
+  private async assertMissionOpen(r: MissionRef): Promise<void> {
+    if (missionState(this.pub, await this.progress(), r) === 'locked') throw new Error(LOCKED);
+  }
+
+  private async assertModuleOpen(r: ModuleRef): Promise<void> {
+    if (moduleState(this.pub, await this.progress(), r) === 'locked') throw new Error(LOCKED);
+  }
+
+  private moduleDir(r: ModuleRef) { return join(this.deps.root, r.course, r.module); }
+  private bareDir(r: ModuleRef) { return join(this.deps.vogsphere, r.course, `${r.module}.git`); }
+
+  async open(r: MissionRef): Promise<{ dir: string }> {
+    this.mission(r);
+    await this.assertMissionOpen(r);
+    const dir = `${r.course}/${r.module}/${r.mission}`;
+    await mkdir(join(this.deps.root, dir), { recursive: true });
+    if (await this.git.installed()) await ensureModuleRepo(this.moduleDir(r), this.bareDir(r));
+    return { dir };
+  }
+
+  async setSteps(r: MissionRef, steps: number[]): Promise<void> {
+    this.mission(r);
+    const clean = Array.isArray(steps) ? steps.filter((s) => Number.isInteger(s) && s >= 0 && s <= 4) : [];
+    await this.mutate((p) => {
+      const k = missionKey(r);
+      p.missions[k] = { ...(p.missions[k] ?? { done: false, hintsShown: 0, steps: [] }), steps: [...new Set(clean)].sort() };
+    });
+  }
+
+  async revealHint(r: MissionRef): Promise<number> {
+    this.mission(r);
+    return this.mutate((p) => {
+      const k = missionKey(r);
+      const cur = p.missions[k] ?? { done: false, hintsShown: 0, steps: [] };
+      const hintsShown = Math.min(3, cur.hintsShown + 1);
+      p.missions[k] = { ...cur, hintsShown };
+      return hintsShown;
+    });
+  }
+
+  async verify(r: MissionRef): Promise<CheckReport> {
+    const m = this.mission(r);
+    await this.assertMissionOpen(r);
+    const report = await runChecks(m.tests, join(this.deps.root, r.course, r.module, r.mission));
+    if (report.ok) {
+      await this.mutate((p) => {
+        const k = missionKey(r);
+        p.missions[k] = { ...(p.missions[k] ?? { hintsShown: 0, steps: [] }), done: true };
+      });
+    }
+    return report;
+  }
+
+  async submit(r: ModuleRef): Promise<SubmitResult> {
+    this.module(r);
+    await this.assertModuleOpen(r);
+    if (!(await this.git.installed())) return { ok: false, steps: [], message: NO_GIT };
+    await ensureModuleRepo(this.moduleDir(r), this.bareDir(r));
+    return submit(this.moduleDir(r));
+  }
+
+  async moulinette(r: ModuleRef): Promise<MoulinetteOutcome> {
+    const { mod, course } = this.module(r);
+    await this.assertModuleOpen(r);
+    if (!(await this.git.installed())) return { status: 'no-git' };
+    const key = moduleKey(r);
+    if (this.running.has(key)) throw new Error('La Moulinette tourne déjà.');
+    this.running.add(key);
+    try {
+      const left = cooldownLeftMs(await this.progress(), r, await this.deps.cooldownMin(), this.deps.now());
+      if (left > 0) return { status: 'cooldown', waitMin: Math.ceil(left / 60_000) };
+      const tmp = await mkdtemp(join(tmpdir(), 'forty-moulinette-'));
+      try {
+        const commit = await exportPushed(this.bareDir(r), tmp);
+        if (!commit) return { status: 'nothing' };
+        const at = new Date(this.deps.now());
+        const graded = await gradeModule(mod, `${course.title} › ${mod.title}`, tmp, at);
+        const run = { at: at.toISOString(), commit, ...graded };
+        const validated = await this.mutate((p) => {
+          const cur = p.modules[key] ?? { runs: [], validated: false };
+          p.modules[key] = { runs: [...cur.runs, run], validated: cur.validated || run.grade >= 50 };
+          return p.modules[key].validated;
+        });
+        return { status: 'done', run, validated };
+      } finally {
+        await rm(tmp, { recursive: true, force: true });
+      }
+    } finally {
+      this.running.delete(key);
+    }
+  }
+}
