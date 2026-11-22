@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: 15,
   letterSpacing: 0,
   lineHeight: 1.6,
+  autoUpdateCheck: true,
 };
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -31,5 +32,6 @@ export function normalizeSettings(raw: unknown): Settings {
     fontSize: clamp(r.fontSize, 12, 24, d.fontSize),
     letterSpacing: clamp(r.letterSpacing, 0, 0.2, d.letterSpacing),
     lineHeight: clamp(r.lineHeight, 1.2, 2.2, d.lineHeight),
+    autoUpdateCheck: typeof r.autoUpdateCheck === 'boolean' ? r.autoUpdateCheck : d.autoUpdateCheck,
   };
 }

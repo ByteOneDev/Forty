@@ -22,7 +22,19 @@ describe('normalizeSettings', () => {
   it('uses the documented defaults', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       version: 1, themeId: 'minuit', uiFont: 'inter', codeFont: 'jetbrains-mono',
-      fontSize: 15, letterSpacing: 0, lineHeight: 1.6,
+      fontSize: 15, letterSpacing: 0, lineHeight: 1.6, autoUpdateCheck: true,
     });
+  });
+});
+
+describe('autoUpdateCheck', () => {
+  it('is on by default', () => {
+    expect(DEFAULT_SETTINGS.autoUpdateCheck).toBe(true);
+  });
+  it('falls back to true when not a boolean', () => {
+    expect(normalizeSettings({ autoUpdateCheck: 'no' }).autoUpdateCheck).toBe(true);
+  });
+  it('keeps false', () => {
+    expect(normalizeSettings({ autoUpdateCheck: false }).autoUpdateCheck).toBe(false);
   });
 });

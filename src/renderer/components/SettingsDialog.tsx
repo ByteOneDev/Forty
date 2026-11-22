@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react';
-import type { Settings } from '@shared/types';
+import { useEffect, useRef, useState } from 'react';
+import type { CheckResult, Settings } from '@shared/types';
 import { THEMES, type Theme } from '../theme/themes';
 import { CODE_FONTS, UI_FONTS } from '../fonts/fonts';
 import { useSettings } from '../state/settings-context';
 
-interface Props { onClose(): void }
+interface Props {
+  onClose(): void;
+  onCheckResult(r: CheckResult): void;
+}
 
 const SAMPLE = "Un dossier, c'est comme un tiroir : tu ranges des fichiers dedans.";
 
@@ -42,7 +45,44 @@ function Slider(props: {
   );
 }
 
-export function SettingsDialog({ onClose }: Props) {
+function UpdatesSection({ onCheckResult }: { onCheckResult(r: CheckResult): void }) {
+  const { settings, update } = useSettings();
+  const [version, setVersion] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { void window.forty.app.version().then(setVersion); }, []);
+
+  const check = async () => {
+    setBusy(true);
+    setMessage('');
+    const r = await window.forty.update.check();
+    setBusy(false);
+    setMessage(r.status === 'update' ? 'Une nouvelle version est prête : regarde le bandeau en haut.'
+      : r.status === 'up-to-date' ? 'Forty est à jour ✓' : "Impossible de vérifier pour l'instant.");
+    onCheckResult(r);
+  };
+
+  return (
+    <section className="settings-section">
+      <h3>Mises à jour</h3>
+      <p className="settings-hint">{version && `Version ${version}`}</p>
+      <div className="update-row">
+        <button type="button" className="btn" disabled={busy} onClick={check}>
+          {busy ? 'Recherche…' : 'Chercher une mise à jour'}
+        </button>
+        {message && <span role="status">{message}</span>}
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={settings.autoUpdateCheck}
+          onChange={(e) => update({ autoUpdateCheck: e.target.checked })} />
+        Vérifier automatiquement
+      </label>
+    </section>
+  );
+}
+
+export function SettingsDialog({ onClose, onCheckResult }: Props) {
   const { settings, update } = useSettings();
   const closeBtn = useRef<HTMLButtonElement>(null);
 
@@ -116,6 +156,8 @@ export function SettingsDialog({ onClose }: Props) {
               format={(v) => v.toFixed(1)} onChange={set('lineHeight')} />
             <p className="sample">{SAMPLE}</p>
           </section>
+
+          <UpdatesSection onCheckResult={onCheckResult} />
         </div>
       </div>
     </div>

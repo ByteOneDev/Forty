@@ -36,3 +36,12 @@ test('saves the code automatically without Cmd+S', async () => {
   await expect.poll(() => readFileSync(join(home, 'brouillon.sh'), 'utf8'), { timeout: 4000 }).toContain('echo auto-save');
   await app.close();
 });
+
+test('the workspace fills the window down to the bottom', async () => {
+  const { app, page } = await launchApp();
+  const box = await page.locator('main.workspace').boundingBox();
+  const height = await page.evaluate(() => window.innerHeight);
+  expect(box!.y + box!.height).toBeGreaterThan(height - 20);
+  expect(box!.height).toBeGreaterThan(height / 2);
+  await app.close();
+});

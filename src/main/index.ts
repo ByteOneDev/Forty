@@ -7,6 +7,11 @@ import { userDataDir, workspaceRoot } from './paths';
 import { loadSettings, saveSettings } from './settings-store';
 import { ensureWorkspace, readText, writeText } from './workspace';
 import { PtyManager, type SpawnFn } from './pty-manager';
+import { checkForUpdate } from './update/checker';
+import { downloadAndVerify } from './update/downloader';
+import { UpdateService } from './update/service';
+
+const FEED_URL = 'https://api.github.com/repos/ByteOneDev/Forty/releases/latest';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
@@ -88,6 +93,24 @@ function registerIpc(win: BrowserWindow): void {
   });
   win.webContents.on('render-process-gone', () => ptys.killAll());
   win.on('closed', () => ptys.killAll());
+
+  const updates = new UpdateService({
+    check: () => checkForUpdate({
+      fetch,
+      feedUrl: process.env.FORTY_UPDATE_FEED ?? FEED_URL,
+      currentVersion: __APP_VERSION__,
+      arch: process.arch === 'arm64' ? 'arm64' : 'x64',
+    }),
+    download: (info) => downloadAndVerify({ fetch }, info, process.env.FORTY_DOWNLOADS ?? app.getPath('downloads')),
+    open: (path) => shell.openPath(path),
+    notify: (info) => send(IPC.updateAvailable, info),
+    autoEnabled: async () => (await loadSettings(settingsFile())).autoUpdateCheck,
+  });
+  handle(IPC.appVersion, () => __APP_VERSION__);
+  handle(IPC.updateCheck, () => updates.checkNow());
+  handle(IPC.updateDownload, () => updates.downloadLatest());
+  updates.start();
+  win.on('closed', () => updates.stop());
 }
 
 app.whenReady().then(async () => {

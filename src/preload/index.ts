@@ -8,6 +8,12 @@ function listen<T>(channel: string, cb: (value: T) => void): () => void {
 }
 
 const api: FortyApi = {
+  app: { version: () => ipcRenderer.invoke(IPC.appVersion) },
+  update: {
+    check: () => ipcRenderer.invoke(IPC.updateCheck),
+    download: () => ipcRenderer.invoke(IPC.updateDownload),
+    onAvailable: (cb) => listen(IPC.updateAvailable, cb),
+  },
   settings: {
     load: () => ipcRenderer.invoke(IPC.settingsLoad),
     save: (s) => ipcRenderer.invoke(IPC.settingsSave, s),

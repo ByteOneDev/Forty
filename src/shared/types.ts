@@ -17,9 +17,20 @@ export interface Settings {
   letterSpacing: number;
   /** 1.2–2.2 */
   lineHeight: number;
+  /** check GitHub for a new version at launch and every 24 h */
+  autoUpdateCheck: boolean;
 }
 
+export type CheckResult = { status: 'update'; info: UpdateInfo } | { status: 'up-to-date' } | { status: 'error' };
+export type DownloadOutcome = { ok: true; path: string } | { ok: false; message: string };
+
 export interface FortyApi {
+  app: { version(): Promise<string> };
+  update: {
+    check(): Promise<CheckResult>;
+    download(): Promise<DownloadOutcome>;
+    onAvailable(cb: (info: UpdateInfo) => void): () => void;
+  };
   settings: { load(): Promise<Settings>; save(s: Settings): Promise<void> };
   fs: {
     readText(rel: string): Promise<string | null>;
@@ -46,6 +57,10 @@ export const IPC = {
   ptyKill: 'pty:kill',
   ptyData: (id: string) => `pty:data:${id}`,
   ptyExit: (id: string) => `pty:exit:${id}`,
+  appVersion: 'app:version',
+  updateCheck: 'update:check',
+  updateDownload: 'update:download',
+  updateAvailable: 'update:available',
 } as const;
 
 export type Arch = 'arm64' | 'x64';

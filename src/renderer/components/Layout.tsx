@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { CheckResult, UpdateInfo } from '@shared/types';
+import { UpdateBanner } from './UpdateBanner';
 import { TopBar } from './TopBar';
 import { MissionPanel } from './MissionPanel';
 import { EditorPane } from './EditorPane';
@@ -11,9 +13,17 @@ import { codeFontFamily } from '../fonts/fonts';
 export function Layout() {
   const { settings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+
+  useEffect(() => window.forty.update.onAvailable(setUpdate), []);
+  const onCheckResult = useCallback((r: CheckResult) => {
+    if (r.status === 'update') setUpdate(r.info);
+  }, []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
   return (
     <div className="app" data-testid="app-root">
       <TopBar crumb="Brouillon" onOpenSettings={() => setSettingsOpen(true)} />
+      {update && <UpdateBanner key={update.version} info={update} onLater={() => setUpdate(null)} />}
       <main className="workspace">
         <MissionPanel />
         <div className="code-column">
@@ -27,7 +37,7 @@ export function Layout() {
           </section>
         </div>
       </main>
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsDialog onClose={closeSettings} onCheckResult={onCheckResult} />}
     </div>
   );
 }

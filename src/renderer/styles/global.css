@@ -29,7 +29,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .app {
   height: 100%;
   display: grid;
-  grid-template-rows: var(--topbar-height) 1fr;
+  grid-template-rows: var(--topbar-height) auto 1fr;
 }
 
 .topbar {
@@ -46,6 +46,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .topbar-spacer { flex: 1; }
 
 .workspace {
+  grid-row: 3; /* row 2 is the optional update banner */
   display: grid;
   grid-template-columns: 320px 1fr;
   gap: var(--space-3);
@@ -173,3 +174,24 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   margin: var(--space-4) 0 0; padding: var(--space-4) var(--space-5);
   background: var(--surface-alt); border-radius: var(--radius-md); user-select: text;
 }
+
+/* ---------- Update banner ---------- */
+.update-banner {
+  grid-row: 2;
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-alt); border-radius: var(--radius-lg);
+  display: flex; flex-direction: column; gap: var(--space-2);
+}
+.update-main { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.update-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.update-spacer { flex: 1; }
+.update-error { color: var(--danger); }
+.update-notes summary { cursor: pointer; color: var(--text-muted); }
+.update-notes p { margin: var(--space-2) 0 0; white-space: pre-wrap; user-select: text; }
+.update-steps { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-1); }
+.update-banner > .btn { align-self: flex-start; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.update-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.check-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); cursor: pointer; }
+.check-row input { accent-color: var(--accent); width: 16px; height: 16px; }

@@ -1,4 +1,4 @@
-import type { Arch, UpdateInfo } from '@shared/types';
+import type { Arch, CheckResult } from '@shared/types';
 import { findSumsUrl, parseSha256Sums, pickRelease } from './release';
 import { isNewer } from './version';
 
@@ -7,7 +7,7 @@ export type FetchLike = (
   init?: { headers?: Record<string, string>; signal?: AbortSignal },
 ) => Promise<Response>;
 
-export type CheckResult = { status: 'update'; info: UpdateInfo } | { status: 'up-to-date' } | { status: 'error' };
+export type { CheckResult };
 
 export const USER_AGENT = 'Forty-updater';
 const TIMEOUT_MS = 15_000;
