@@ -13,6 +13,7 @@ test('the installed app opens, shows the logo and runs a real terminal', async (
       FORTY_HOME: mkdtempSync(join(tmpdir(), 'forty-home-')),
       FORTY_USER_DATA: mkdtempSync(join(tmpdir(), 'forty-data-')),
       FORTY_UPDATE_FEED: 'http://127.0.0.1:9/none',
+      FORTY_HIDDEN: '1',
     } as Record<string, string>,
   });
   const page = await app.firstWindow();

@@ -16,6 +16,15 @@ const FEED_URL = 'https://api.github.com/repos/ByteOneDev/Forty/releases/latest'
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 if (process.env.FORTY_USER_DATA) app.setPath('userData', process.env.FORTY_USER_DATA);
+
+// Automated tests drive the app without a window on screen or an icon in the Dock.
+const HIDDEN = process.env.FORTY_HIDDEN === '1';
+if (HIDDEN) {
+  app.dock?.hide();
+  // Keep painting although macOS sees the window as hidden (xterm draws on animation frames).
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+}
 app.setName('Forty');
 
 const settingsFile = () => join(userDataDir(), 'settings.json');
@@ -44,14 +53,23 @@ function createWindow(): BrowserWindow {
     trafficLightPosition: { x: 16, y: 18 },
     backgroundColor: '#15172a',
     show: false,
+    focusable: !HIDDEN,
     webPreferences: {
+      backgroundThrottling: !HIDDEN,
       preload: join(here, '../preload/index.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    if (!HIDDEN) return win.show();
+    // Fully transparent, never focused, clicks pass through: macOS still paints it
+    // (a hidden window pauses rendering), but the user does not see or feel it.
+    win.setOpacity(0);
+    win.setIgnoreMouseEvents(true);
+    win.showInactive();
+  });
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else void win.loadFile(join(here, '../renderer/index.html'));
   return win;

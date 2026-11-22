@@ -10,7 +10,7 @@ export async function launchApp(env: Record<string, string> = {}): Promise<{
   const userData = env.FORTY_USER_DATA ?? mkdtempSync(join(tmpdir(), 'forty-data-'));
   const app = await electron.launch({
     args: [join(process.cwd(), 'out/main/index.js')],
-    env: { ...process.env, ...env, FORTY_HOME: home, FORTY_USER_DATA: userData } as Record<string, string>,
+    env: { ...process.env, FORTY_HIDDEN: '1', ...env, FORTY_HOME: home, FORTY_USER_DATA: userData } as Record<string, string>,
   });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
