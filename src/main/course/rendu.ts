@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SubmitResult, SubmitStep } from '@shared/course';
 import { SAFE_GIT_FLAGS, gitEnv, runGit } from './git';
@@ -30,7 +30,14 @@ export async function ensureModuleRepo(moduleDir: string, bareDir: string): Prom
     await must(runGit(moduleDir, ['remote', 'add', 'origin', bareDir]));
   }
   const ignore = join(moduleDir, '.gitignore');
-  if (!(await exists(ignore))) await writeFile(ignore, '.DS_Store\n', 'utf8');
+  // Keep the student's own lines; add what is missing.
+  const current = (await exists(ignore)) ? await readFile(ignore, 'utf8') : '';
+  const lines = current.split('\n');
+  const missing = ['.DS_Store', 'fournis/'].filter((l) => !lines.includes(l));
+  if (missing.length > 0) {
+    const head = current === '' || current.endsWith('\n') ? current : `${current}\n`;
+    await writeFile(ignore, `${head}${missing.join('\n')}\n`, 'utf8');
+  }
 }
 
 async function must(p: ReturnType<typeof runGit>): Promise<void> {

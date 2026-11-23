@@ -28,6 +28,8 @@ export interface MissionInfo {
   rendu: string[];
   /** one of rendu, or null → the editor shows brouillon.sh */
   editorFile: string | null;
+  /** file name → content, written to ~/Forty/<course>/<module>/fournis/<mission>/ */
+  given?: Record<string, string>;
 }
 export interface ModuleInfo { id: string; title: string; missions: MissionInfo[] }
 export interface CourseInfo {
@@ -54,22 +56,35 @@ export interface FileExpect {
   linkTarget?: string;
 }
 
+export type SetupFile = string | { content?: string; mode?: string; mtime?: string; dir?: true; link?: string };
+
+/** Options shared by the 'script' and 'command' tests. */
+export interface RunOptions {
+  args?: string[];
+  stdin?: string;
+  env?: Record<string, string>;
+  /** relative paths in the work dir */
+  setup?: Record<string, SetupFile>;
+  /** bash, runs in the work dir after setup, before the student's code */
+  setupScript?: string;
+  /** name → bash script body, put first in PATH */
+  fakeCommands?: Record<string, string>;
+  /** exactly one of stdout / reference, or neither */
+  stdout?: string;
+  reference?: string;
+  /** default 'exact' */
+  compare?: 'exact' | 'sorted-lines';
+  exitCode?: number;
+  files?: FileExpect[];
+  timeoutMs?: number;
+  hint?: string;
+}
+
 export type MissionTest =
   | { kind: 'file'; name: string; expect: FileExpect; hint?: string }
-  | {
-      kind: 'script';
-      name: string;
-      script: string;
-      args?: string[];
-      stdin?: string;
-      env?: Record<string, string>;
-      setup?: Record<string, string>;
-      stdout?: string;
-      exitCode?: number;
-      files?: FileExpect[];
-      timeoutMs?: number;
-      hint?: string;
-    };
+  | ({ kind: 'script'; name: string; script: string } & RunOptions)
+  | ({ kind: 'command'; name: string; run: string; uses: string[] } & RunOptions)
+  | { kind: 'tar'; name: string; archive: string; entries: FileExpect[]; only?: boolean; hint?: string };
 
 export interface MissionFull extends MissionInfo { tests: MissionTest[] }
 export interface ModuleFull extends Omit<ModuleInfo, 'missions'> { missions: MissionFull[] }

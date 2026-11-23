@@ -124,6 +124,9 @@ function Mission({ mission, onOpen }: { mission: OpenMission; onOpen?(r: Mission
           Fichier à rendre : {info.rendu.map((r) => <code key={r}>{r}</code>)}
         </p>
         <p className="rendu-dir">Dossier : <code>~/Forty/{dir}</code></p>
+        {info.given && Object.keys(info.given).length > 0 && (
+          <p className="rendu-dir">Fichiers fournis : <code>~/Forty/{ref.course}/{ref.module}/fournis/{ref.mission}</code></p>
+        )}
 
         {hints > 0 && (
           <ol className="hints">

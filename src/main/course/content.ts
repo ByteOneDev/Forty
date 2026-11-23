@@ -48,6 +48,29 @@ function checkExpect(e: FileExpect, file: string): void {
   check(e && isStr(e.path) && e.path.length > 0, file, 'un test de fichier n\'a pas de chemin');
 }
 
+function checkSetupPath(rel: string, file: string): void {
+  check(rel && !rel.startsWith('/') && !rel.split('/').includes('..'), file, `chemin de préparation invalide « ${rel} »`);
+}
+
+/** Options shared by 'script' and 'command'. */
+function checkRunOptions(t: Record<string, any>, file: string): void {
+  check(!(t.stdout !== undefined && t.reference !== undefined), file, `le test « ${t.name} » a à la fois stdout et reference`);
+  check(t.stdout === undefined || isStr(t.stdout), file, 'stdout invalide');
+  check(t.reference === undefined || isStr(t.reference), file, 'reference invalide');
+  check(t.setupScript === undefined || isStr(t.setupScript), file, 'setupScript invalide');
+  check(t.compare === undefined || t.compare === 'exact' || t.compare === 'sorted-lines', file, 'compare invalide');
+  check(t.args === undefined || isStrArray(t.args), file, 'args invalide');
+  check(t.timeoutMs === undefined || (Number.isInteger(t.timeoutMs) && t.timeoutMs > 0), file, 'timeoutMs invalide');
+  for (const [rel, spec] of Object.entries<any>(t.setup ?? {})) {
+    checkSetupPath(rel, file);
+    check(isStr(spec) || (spec && typeof spec === 'object'), file, `préparation invalide pour « ${rel} »`);
+  }
+  for (const [name, body] of Object.entries<any>(t.fakeCommands ?? {})) {
+    check(name && !name.includes('/') && isStr(body), file, `fausse commande invalide « ${name} »`);
+  }
+  for (const e of t.files ?? []) checkExpect(e, file);
+}
+
 async function loadMission(root: string, dir: string, id: string, points: number, glossary: Record<string, string>): Promise<MissionFull> {
   const file = `${dir}/${id}/mission.json`;
   const j = await readJson(root, file);
@@ -61,6 +84,10 @@ async function loadMission(root: string, dir: string, id: string, points: number
   for (const n of j.rendu) checkName(n, file);
   check(j.editorFile === null || j.rendu.includes(j.editorFile), file, 'editorFile doit être null ou dans rendu');
   check(Array.isArray(j.tests) && j.tests.length > 0, file, 'aucun test');
+  if (j.given !== undefined) {
+    check(j.given && typeof j.given === 'object' && !Array.isArray(j.given) && Object.values(j.given).every(isStr), file, 'given invalide');
+    for (const n of Object.keys(j.given)) checkName(n, file);
+  }
   const tests = j.tests as MissionTest[];
   const texts: string[] = [j.idea, ...lines.map((l: any) => l.explain), ...j.steps, ...j.hints];
   for (const t of tests) {
@@ -74,20 +101,29 @@ async function loadMission(root: string, dir: string, id: string, points: number
       check(j.rendu.includes(t.expect.path.split('/')[0]), file, `le test « ${t.name} » vise un fichier hors du rendu`);
     } else if (t.kind === 'script') {
       check(isStr(t.script) && j.rendu.includes(t.script), file, `le script « ${t.script} » n'est pas dans le rendu`);
-      for (const e of t.files ?? []) checkExpect(e, file);
+      checkRunOptions(t, file);
+    } else if (t.kind === 'command') {
+      check(isStr(t.run), file, `le test « ${t.name} » n'a pas de commande`);
+      check(isStrArray(t.uses) && t.uses.length > 0 && t.uses.every((u) => j.rendu.includes(u)), file, `« uses » du test « ${t.name} » doit être non vide et dans le rendu`);
+      checkRunOptions(t, file);
+    } else if (t.kind === 'tar') {
+      check(isStr(t.archive) && j.rendu.includes(t.archive), file, `l'archive « ${t.archive} » n'est pas dans le rendu`);
+      check(Array.isArray(t.entries), file, `entries invalide pour « ${t.name} »`);
+      for (const e of t.entries) checkExpect(e, file);
     } else {
       throw new ContentError(file, `type de test inconnu « ${(t as any).kind} »`);
     }
   }
   for (const text of texts) {
     for (const term of glossaryTerms(text)) {
-      check(term in glossary, file, `mot « ${term} » absent du glossaire`);
+      check(Object.hasOwn(glossary, term), file, `mot « ${term} » absent du glossaire`);
     }
   }
   return {
     id, points, title: j.title, idea: j.idea,
     example: { language: j.example.language, lines: lines as MissionFull['example']['lines'] },
-    steps: j.steps, hints: j.hints as [string, string, string], rendu: j.rendu, editorFile: j.editorFile, tests,
+    steps: j.steps, hints: j.hints as [string, string, string], rendu: j.rendu, editorFile: j.editorFile,
+    ...(j.given ? { given: j.given as Record<string, string> } : {}), tests,
   };
 }
 
@@ -101,6 +137,7 @@ async function loadModule(root: string, course: string, id: string, glossary: Re
   const missions: MissionFull[] = [];
   for (const m of j.missions) {
     checkId(m?.id, file);
+    check(!missions.some((x) => x.id === m.id), file, `la mission « ${m.id} » est écrite deux fois`);
     check(Number.isInteger(m.points) && m.points >= 1, file, `points invalides pour ${m.id}`);
     sum += m.points;
     missions.push(await loadMission(root, dir, m.id, m.points, glossary));
@@ -124,6 +161,7 @@ export async function loadCatalog(root: string): Promise<CatalogFull> {
     const modules: ModuleFull[] = [];
     for (const m of j.modules) {
       checkId(m, file);
+      check(!modules.some((x) => x.id === m), file, `le module « ${m} » est écrit deux fois`);
       modules.push(await loadModule(root, id, m, glossary));
     }
     courses.push({ id, title: j.title, summary: j.summary, requires: j.requires, glossary, modules });

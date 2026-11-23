@@ -44,6 +44,15 @@ describe('rendu', () => {
     expect(execFileSync('git', ['-C', moduleDir, 'remote', 'get-url', 'origin']).toString().trim()).toBe(bareDir);
   });
 
+  it('completes an existing .gitignore without losing lines or duplicating', async () => {
+    const { moduleDir, bareDir } = setup();
+    mkdirSync(moduleDir, { recursive: true });
+    writeFileSync(join(moduleDir, '.gitignore'), 'mine\n');
+    await ensureModuleRepo(moduleDir, bareDir);
+    await ensureModuleRepo(moduleDir, bareDir);
+    expect(readFileSync(join(moduleDir, '.gitignore'), 'utf8')).toBe('mine\n.DS_Store\nfournis/\n');
+  });
+
   it('hands in the work in 3 explained steps', async () => {
     const { moduleDir, bareDir } = setup();
     await ensureModuleRepo(moduleDir, bareDir);

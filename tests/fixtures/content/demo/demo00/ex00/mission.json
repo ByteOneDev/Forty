@@ -9,5 +9,6 @@
   "hints": ["Pense à `echo`.", "Utilise `>` pour écrire dans un fichier.", "Par exemple : `echo B > b`."],
   "rendu": ["z"],
   "editorFile": "z",
+  "given": { "a.txt": "A\n" },
   "tests": [{ "kind": "file", "name": "z contient Z", "expect": { "path": "z", "content": "Z\n" } }]
 }

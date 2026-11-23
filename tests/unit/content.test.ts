@@ -49,6 +49,13 @@ describe('loadCatalog', () => {
     ['no tests', EX00, (j) => { j.tests = []; }],
     ['an unknown glossary word', EX00, (j) => { j.steps[1] = 'Un [[inconnu]] ici.'; }],
     ['an unknown required course', 'suite/course.json', (j) => { j.requires = ['ghost']; }],
+    ['a command using a file outside rendu', 'demo/demo00/ex01/mission.json', (j) => { j.tests.push({ kind: 'command', name: 'c', run: 'true', uses: ['other'] }); }],
+    ['a command with empty uses', 'demo/demo00/ex01/mission.json', (j) => { j.tests.push({ kind: 'command', name: 'c', run: 'true', uses: [] }); }],
+    ['both stdout and reference', 'demo/demo00/ex01/mission.json', (j) => { j.tests[0].stdout = 'a'; j.tests[0].reference = 'echo a'; }],
+    ['a tar archive outside rendu', EX00, (j) => { j.tests.push({ kind: 'tar', name: 't', archive: 'p.tar', entries: [] }); }],
+    ['[[constructor]] in a step', EX00, (j) => { j.steps[1] = 'Un [[constructor]] ici.'; }],
+    ['two missions with the same id', 'demo/demo00/module.json', (j) => { j.missions[1].id = 'ex00'; }],
+    ['a bad given name', EX00, (j) => { j.given = { '../x': 'y' }; }],
     ['a bad mission id', 'demo/demo00/module.json', (j) => { j.missions[0].id = 'Ex00'; }],
   ];
   for (const [what, file, change] of broken) {

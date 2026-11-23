@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type {
@@ -101,10 +101,21 @@ export class CourseService {
   private bareDir(r: ModuleRef) { return join(this.deps.vogsphere, r.course, `${r.module}.git`); }
 
   async open(r: MissionRef): Promise<{ dir: string }> {
-    this.mission(r);
+    const m = this.mission(r);
     await this.assertMissionOpen(r);
     const dir = `${r.course}/${r.module}/${r.mission}`;
     await mkdir(join(this.deps.root, dir), { recursive: true });
+    // Given files live next to the mission folders, never inside them; an existing one is the student's now.
+    const given = Object.entries(m.given ?? {});
+    if (given.length > 0) {
+      const dest = join(this.moduleDir(r), 'fournis', r.mission);
+      await mkdir(dest, { recursive: true });
+      for (const [name, content] of given) {
+        await writeFile(join(dest, name), content, { encoding: 'utf8', flag: 'wx' }).catch((e) => {
+          if (e?.code !== 'EEXIST') throw e;
+        });
+      }
+    }
     // « Vérifier » works without Git: a Git problem must not block the mission (« Rendre » retries).
     if (await this.git.installed()) {
       await this.ensureRepo(r).catch((e) => console.error('[forty] module repo:', e));

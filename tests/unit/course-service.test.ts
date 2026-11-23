@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -114,6 +114,27 @@ describe('CourseService', () => {
     expect(await svc.moulinette(D00)).toEqual({ status: 'cooldown', waitMin: 10 });
     setNow(T0 + 16 * 60_000);
     expect((await svc.moulinette(D00)).status).toBe('done');
+  });
+
+  it('writes given files once, outside the mission folder and the hand-in', async () => {
+    const { svc, root, data } = setup();
+    await svc.open(EX00);
+    const given = join(root, 'demo/demo00/fournis/ex00/a.txt');
+    expect(readFileSync(given, 'utf8')).toBe('A\n');
+    expect(existsSync(join(root, 'demo/demo00/ex00/a.txt'))).toBe(false);
+    writeFileSync(given, 'edited\n');
+    await svc.open(EX00);
+    expect(readFileSync(given, 'utf8')).toBe('edited\n');
+
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    expect((await svc.submit(D00)).ok).toBe(true);
+    const first = await svc.moulinette(D00);
+    expect(first.status === 'done' && first.run.grade).toBe(50);
+    const dest = mkdtempSync(join(tmpdir(), 'forty-export-'));
+    const { exportPushed } = await import('../../src/main/course/rendu');
+    await exportPushed(join(data, 'vogsphere/demo/demo00.git'), dest);
+    expect(readdirSync(dest)).not.toContain('fournis');
+    expect(readdirSync(dest)).toContain('ex00');
   });
 
   it('says when Git is missing', async () => {

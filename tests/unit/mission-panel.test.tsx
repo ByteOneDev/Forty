@@ -12,7 +12,12 @@ afterEach(cleanup);
 const EX00 = { course: 'demo', module: 'demo00', mission: 'ex00' };
 const EX01 = { ...EX00, mission: 'ex01' };
 
-async function renderPanel(opts: { report?: CheckReport; hintsShown?: number } = {}) {
+const info = <T extends object>(m: T, given?: Record<string, string> | null) => {
+  const { given: _g, ...rest } = m as T & { given?: unknown };
+  return given === null ? rest : { ...rest, given: given ?? { 'a.txt': 'A\n' } };
+};
+
+async function renderPanel(opts: { report?: CheckReport; hintsShown?: number; given?: Record<string, string> | null } = {}) {
   const catalog = await fixtureCatalog();
   const progress = emptyProgress();
   if (opts.hintsShown) progress.missions['demo/demo00/ex00'] = { done: false, hintsShown: opts.hintsShown, steps: [] };
@@ -26,7 +31,7 @@ async function renderPanel(opts: { report?: CheckReport; hintsShown?: number } =
   render(
     <CourseProvider>
       <MissionPanel
-        mission={{ ref: EX00, info: demo.modules[0].missions[0], glossary: demo.glossary, dir: 'demo/demo00/ex00', next: EX01 }}
+        mission={{ ref: EX00, info: info(demo.modules[0].missions[0], opts.given),  glossary: demo.glossary, dir: 'demo/demo00/ex00', next: EX01 }}
         onOpen={onOpen}
       />
     </CourseProvider>,
@@ -41,6 +46,15 @@ describe('MissionPanel', () => {
     expect(screen.getByRole('button', { name: 'fichier' })).toBeTruthy();
     expect(screen.getByText('~/Forty/demo/demo00/ex00')).toBeTruthy();
     expect(screen.getByText('z', { selector: '.rendu code' })).toBeTruthy();
+  });
+
+  it('shows where the given files are, only when there are some', async () => {
+    await renderPanel();
+    expect(screen.getByText(/Fichiers fournis/)).toBeTruthy();
+    expect(screen.getByText('~/Forty/demo/demo00/fournis/ex00')).toBeTruthy();
+    cleanup();
+    await renderPanel({ given: null });
+    expect(screen.queryByText(/Fichiers fournis/)).toBeNull();
   });
 
   it('explains one example line at a time', async () => {
