@@ -20,7 +20,7 @@
   "hints": [
     "Regarde l'exemple : `find` pour tout lister, `wc -l` pour compter, `tr` pour enlever les espaces. Relie-les avec des [[tuyaux|tuyau]] `|`.",
     "`ls` ne suffit pas : il ne descend pas dans les sous-[[dossiers|dossier]]. `find .` sans [[option]] liste tout, le dossier `.` compris.",
-    "Par exemple, `find . -name '*.txt' | wc -l | tr -d ' '` compte seulement les fichiers texte, sans espace devant le nombre."
+    "Par exemple, `find dos -type f | wc -l` compte seulement les fichiers rangés dans `dos`, sans les dossiers. Le nombre a encore des espaces devant."
   ],
   "rendu": ["count_files.sh"],
   "editorFile": "count_files.sh",

@@ -11,10 +11,10 @@
     ]
   },
   "steps": [
-    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `print_groups.sh`.",
-    "Écris dedans une seule ligne : elle affiche les [[groupes|groupe]] de l'[[utilisateur]] rangé dans `FT_USER`.",
-    "Les groupes sont séparés par des virgules, sans espace, comme `club1,club2,club3`.",
-    "Essaie : `export FT_USER=nobody`, puis `bash print_groups.sh`. Essaie aussi ton nom : `whoami` te le donne.",
+    "L'éditeur a déjà ouvert le [[fichier]] `print_groups.sh`. Écris dedans une seule ligne.",
+    "Elle affiche les [[groupes|groupe]] de l'[[utilisateur]] rangé dans `FT_USER`, avec des virgules, sans espace : `a,b`.",
+    "Essaie dans le [[terminal]] : `export FT_USER=nobody`, puis `bash print_groups.sh`.",
+    "Puis ton nom : `export FT_USER=$(whoami)`, et relance. `$(whoami)` = ce qu'écrit la [[commande]] `whoami` : ton nom.",
     "Clique sur « Vérifier ». Forty essaie avec `root` puis `nobody`. Tu rends le fichier `print_groups.sh`."
   ],
   "hints": [
