@@ -3,5 +3,14 @@
   "dossier": "Un tiroir qui range des fichiers (et d'autres dossiers).",
   "terminal": "La fenêtre où tu tapes des commandes au lieu de cliquer.",
   "commande": "Un ordre que tu tapes dans le terminal, puis tu appuies sur Entrée.",
-  "script": "Un fichier qui contient une liste de commandes. Le Mac les lance l'une après l'autre."
+  "script": "Un fichier qui contient une liste de commandes. Le Mac les lance l'une après l'autre.",
+  "option": "Un petit mot avec un tiret, comme -l. Il change la façon dont une commande travaille.",
+  "chemin": "L'adresse d'un fichier : les dossiers à traverser, séparés par des barres /. Par exemple : boite/cadeau.",
+  "droits": "Qui peut lire, écrire ou lancer un fichier : toi, ton groupe, et les autres. Comme un cadenas avec trois clés.",
+  "archive": "Un seul fichier qui en emballe d'autres, comme un carton. Il garde aussi leurs droits et leurs dates.",
+  "git": "L'outil qui envoie ton travail à la correction. Il garde le texte des fichiers, mais pas leurs droits ni leurs dates.",
+  "moulinette": "Le correcteur automatique. Il note ton rendu sur 100. Il refuse les fichiers en trop.",
+  "octet": "L'unité de taille d'un fichier. Une lettre sans accent prend 1 octet. Le retour à la ligne aussi.",
+  "date": "Le jour et l'heure où un fichier a été changé pour la dernière fois. Comme un tampon de la poste.",
+  "lien": "Un raccourci : un tout petit fichier qui montre le chemin vers un autre. Ouvrir le lien, c'est ouvrir l'autre."
 }

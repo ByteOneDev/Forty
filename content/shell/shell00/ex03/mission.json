@@ -1,0 +1,39 @@
+{
+  "title": "Remonter le temps",
+  "idea": "La [[date]] d'un fichier, c'est comme le tampon de la poste sur une lettre : elle dit quand il a changé.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "echo \"Bonjour\" > lettre", "explain": "Tu crées le [[fichier]] `lettre`. Il pèse 8 [[octets|octet]] : 7 lettres, plus 1 pour le retour à la ligne." },
+      { "code": "touch -t 202512251830 lettre", "explain": "`touch -t` change la [[date]] du fichier. Les chiffres se lisent : année 2025, mois 12, jour 25, heure 18, minute 30. Donc le 25 décembre à 18 h 30." },
+      { "code": "ls -l lettre", "explain": "`ls -l` montre la taille en octets (ici `8`), puis la date. Les mois sont écrits en anglais : `Dec` = décembre." },
+      { "code": "tar -cf boite.tar lettre", "explain": "[[git]] ne garde pas les dates. L'[[archive]] `boite.tar`, elle, garde la date et la taille. Ensuite, tu peux effacer `lettre` avec `rm`." }
+    ]
+  },
+  "steps": [
+    "Le [[terminal]] est déjà dans le dossier de la mission. Crée le [[fichier]] `souvenir` avec une phrase dedans.",
+    "Change la phrase jusqu'à ce que `souvenir` pèse **42** [[octets|octet]]. Regarde avec `ls -l`.",
+    "Ensuite, mets-lui la [[date]] du 1er juin 2026 à 23 h 42.",
+    "Emballe-le dans l'[[archive]] `temps.tar`, puis efface `souvenir` : seul `temps.tar` reste.",
+    "Clique sur « Vérifier ». Tu rends le fichier `temps.tar`."
+  ],
+  "hints": [
+    "Une lettre sans accent = 1 [[octet]]. Un espace aussi. Le retour à la ligne compte pour 1. Évite les accents : ils comptent double.",
+    "Pour la date, les chiffres vont dans cet ordre : année, mois, jour, heure, minute. Colle-les, sans espace. Change la date **après** le texte.",
+    "Par exemple, `echo \"chat\" > mot` donne 5 octets. Et `touch -t 202401150930 mot` met la date au 15 janvier 2024 à 9 h 30."
+  ],
+  "rendu": ["temps.tar"],
+  "editorFile": null,
+  "tests": [
+    {
+      "kind": "tar",
+      "name": "L'archive temps.tar garde souvenir, sa taille et sa date",
+      "archive": "temps.tar",
+      "only": true,
+      "entries": [
+        { "path": "souvenir", "size": 42, "mtime": "2026-06-01T23:42", "mode": "644" }
+      ],
+      "hint": "Vérifie avec `ls -l` avant d'emballer : `-rw-r--r--`, 42 octets, et `Jun 1` (1er juin). Écrire dans le fichier change sa date : `touch` en dernier."
+    }
+  ]
+}

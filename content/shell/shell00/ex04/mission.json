@@ -1,0 +1,41 @@
+{
+  "title": "Un paquet de surprises",
+  "idea": "Une [[archive]], c'est comme un paquet cadeau : une boîte, un cadeau caché dedans, et un petit mot qui montre où il est.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "chmod 600 valise/photo", "explain": "Ici, `valise` est un [[dossier]] avec une `photo` dedans. Avec les [[droits]] `600`, la photo est privée : toi seul peux la lire et l'écrire." },
+      { "code": "ln -s valise/photo vue", "explain": "`ln -s` crée un [[lien]] nommé `vue`. Il montre le [[chemin]] `valise/photo` : ouvrir `vue`, c'est ouvrir la photo." },
+      { "code": "ls -l vue", "explain": "`ls -l` affiche `vue -> valise/photo`. La flèche dit où mène le [[lien]]." },
+      { "code": "tar -cf voyage.tar valise vue", "explain": "Une seule [[archive]] peut emballer plusieurs choses : le dossier `valise` (avec tout ce qu'il contient) et le lien `vue`." }
+    ]
+  },
+  "steps": [
+    "Le [[terminal]] est déjà dans le dossier de la mission. Crée le [[dossier]] `boite`, avec les [[droits]] `755`.",
+    "Dans `boite`, crée le [[fichier]] `cadeau` avec `surprise` dedans. Rends-le privé : `600`.",
+    "Crée un [[lien]] `raccourci` qui mène vers `boite/cadeau`.",
+    "Emballe `boite` et `raccourci` dans l'[[archive]] `paquet.tar`, puis efface-les : seul `paquet.tar` reste.",
+    "Clique sur « Vérifier ». Tu rends le fichier `paquet.tar`."
+  ],
+  "hints": [
+    "Fais une chose à la fois. Vérifie avec `ls -l` après chaque étape.",
+    "Le [[lien]] doit montrer le [[chemin]] complet depuis le dossier de la mission : `boite/cadeau`, pas juste `cadeau`. Pour effacer un dossier plein : `rm -r`.",
+    "Par exemple : `ln -s sac/livre marque`, puis `tar -cf lot.tar sac marque`, puis `rm -r sac marque`."
+  ],
+  "rendu": ["paquet.tar"],
+  "editorFile": null,
+  "tests": [
+    {
+      "kind": "tar",
+      "name": "L'archive paquet.tar contient la boîte, le cadeau et le raccourci",
+      "archive": "paquet.tar",
+      "only": true,
+      "entries": [
+        { "path": "boite", "type": "dir", "mode": "755" },
+        { "path": "boite/cadeau", "type": "file", "mode": "600", "content": "surprise\n" },
+        { "path": "raccourci", "type": "symlink", "linkTarget": "boite/cadeau" }
+      ],
+      "hint": "Vérifie avec `ls -l` avant d'emballer : `boite` en `rwxr-xr-x`, `cadeau` en `rw-------`, et `raccourci -> boite/cadeau`."
+    }
+  ]
+}

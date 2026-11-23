@@ -1,22 +1,24 @@
 {
   "title": "Ton premier fichier",
-  "idea": "Un [[fichier]], c'est comme une feuille : on écrit dedans et on la range.",
+  "idea": "Un [[fichier]], c'est comme une feuille de papier : tu écris dessus, puis tu la ranges.",
   "example": {
     "language": "shell",
     "lines": [
-      { "code": "echo \"Salut\" > mot", "explain": "`echo` répète le texte `Salut`. Le signe `>` l'envoie dans un [[fichier]] nommé `mot` au lieu de l'écran." },
-      { "code": "cat mot", "explain": "`cat` affiche ce qu'il y a dans le [[fichier]] `mot`. Tu dois voir `Salut`." }
+      { "code": "echo \"Salut\" > mot", "explain": "`echo` répète le texte `Salut`. Le signe `>` l'envoie dans un [[fichier]] nommé `mot`, au lieu de l'écran. Si `mot` n'existe pas, il est créé." },
+      { "code": "cat mot", "explain": "`cat` affiche ce qu'il y a dans le [[fichier]] `mot`. Tu dois voir `Salut`." },
+      { "code": "ls", "explain": "`ls` montre la liste des fichiers du [[dossier]] où tu es. Tu vois `mot` dedans." }
     ]
   },
   "steps": [
-    "Ouvre le [[terminal]] en bas : il est déjà dans le bon [[dossier]].",
+    "Le [[terminal]] en bas est déjà ouvert dans le [[dossier]] de la mission.",
     "Crée un [[fichier]] nommé `z` (en minuscule).",
-    "Écris la lettre `Z` (en majuscule) dedans, suivie d'un retour à la ligne.",
-    "Clique sur « Vérifier »."
+    "Écris dedans la lettre `Z` (en majuscule), suivie d'un retour à la ligne.",
+    "Tape `cat z` pour voir ce qu'il contient.",
+    "Clique sur « Vérifier ». Tu rends le fichier `z`."
   ],
   "hints": [
     "Regarde l'exemple : il fait presque la même chose.",
-    "La [[commande]] `echo` ajoute toute seule le retour à la ligne à la fin.",
+    "La [[commande]] `echo` ajoute toute seule le retour à la ligne à la fin. Tu n'as rien à taper pour ça.",
     "Par exemple, pour écrire `A` dans un fichier `a` : `echo \"A\" > a`. À toi d'adapter."
   ],
   "rendu": ["z"],

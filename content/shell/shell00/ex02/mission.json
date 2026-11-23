@@ -1,0 +1,39 @@
+{
+  "title": "Un fichier protégé",
+  "idea": "Les [[droits]] d'un fichier, c'est comme un cadenas sur un cahier : tu choisis qui peut le lire ou écrire dedans.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "chmod 400 journal", "explain": "`chmod` change les [[droits]] du [[fichier]] `journal`. Trois chiffres : toi, ton groupe, les autres. 4 = lire, 2 = écrire, 1 = lancer. On additionne : 6 = lire + écrire." },
+      { "code": "ls -l journal", "explain": "`ls -l` montre les droits au début de la ligne : `-r--------`. `r` = lire, `w` = écrire, `x` = lancer, `-` = non. Ici, toi seul peux lire." },
+      { "code": "tar -cf coffre.tar journal", "explain": "[[git]] ne garde pas les droits. Alors on emballe `journal` dans une [[archive]] `coffre.tar` : elle, elle les garde. `-cf` veut dire « crée ce fichier »." },
+      { "code": "rm -f journal", "explain": "`rm -f` efface le fichier de départ, sans poser de question. Il reste à l'abri dans l'archive. Et la [[moulinette]] refuse les fichiers en trop." }
+    ]
+  },
+  "steps": [
+    "Le [[terminal]] est déjà dans le dossier de la mission. Crée le [[fichier]] `note` avec `lecture seule` dedans.",
+    "Donne à `note` les [[droits]] `r--r--r--` : tout le monde peut lire, personne ne peut écrire.",
+    "Emballe `note` dans une [[archive]] nommée `protege.tar`.",
+    "Efface `note` : seul `protege.tar` doit rester dans le dossier.",
+    "Clique sur « Vérifier ». Tu rends le fichier `protege.tar`."
+  ],
+  "hints": [
+    "Commence par `chmod`. Vérifie avec `ls -l` avant d'emballer.",
+    "`r` vaut 4. Ici, les trois groupes ont juste `r` : c'est le même chiffre trois fois.",
+    "Par exemple, pour un fichier `carnet` que toi seul peux lire et écrire : `chmod 600 carnet`, puis `tar -cf sac.tar carnet`."
+  ],
+  "rendu": ["protege.tar"],
+  "editorFile": null,
+  "tests": [
+    {
+      "kind": "tar",
+      "name": "L'archive protege.tar garde note en lecture seule",
+      "archive": "protege.tar",
+      "only": true,
+      "entries": [
+        { "path": "note", "type": "file", "content": "lecture seule\n", "mode": "444" }
+      ],
+      "hint": "Change les droits avec `chmod` **avant** de créer l'archive : elle garde les droits du moment."
+    }
+  ]
+}

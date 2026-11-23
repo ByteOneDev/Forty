@@ -1,0 +1,53 @@
+{
+  "title": "Des tiroirs dans des tiroirs",
+  "idea": "Un [[dossier]], c'est un tiroir : tu peux même ranger des tiroirs dans un tiroir, comme dans une armoire.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "mkdir -p cuisine/placard/bols", "explain": "`mkdir` crée un [[dossier]]. L'[[option]] `-p` crée aussi ceux du milieu : `cuisine`, puis `placard` dedans, puis `bols` dedans." },
+      { "code": "cd cuisine/placard", "explain": "`cd` te fait entrer dans un dossier, comme ouvrir un tiroir. Le [[chemin]] `cuisine/placard` dit où aller, un tiroir après l'autre." },
+      { "code": "echo \"fragile\" > bols/note", "explain": "Tu écris `fragile` dans un [[fichier]] `note`, rangé dans le tiroir `bols`." },
+      { "code": "cd ../..", "explain": "`..` veut dire « le tiroir au-dessus ». `cd ../..` remonte de deux tiroirs : tu es revenu au départ." }
+    ]
+  },
+  "steps": [
+    "Le [[terminal]] est déjà ouvert dans le dossier de la mission.",
+    "Crée un dossier `armoire`, avec deux dossiers dedans : `chaussettes` et `pulls`.",
+    "Dans `chaussettes`, crée le [[fichier]] `rouge` avec le mot `chaude` dedans.",
+    "Mets aussi un fichier `bleu` dans `pulls` : [[git]] ne garde pas les tiroirs vides.",
+    "Clique sur « Vérifier ». Tu rends le dossier `armoire`."
+  ],
+  "hints": [
+    "Commence par les tiroirs, puis les fichiers. L'[[option]] `-p` de `mkdir` t'aide beaucoup.",
+    "`mkdir -p` peut créer deux dossiers d'un coup : écris les deux [[chemins|chemin]] à la suite, avec un espace entre eux.",
+    "Par exemple : `mkdir -p cuisine/bols cuisine/verres`, puis `echo \"propre\" > cuisine/bols/note`."
+  ],
+  "rendu": ["armoire"],
+  "editorFile": null,
+  "tests": [
+    {
+      "kind": "file",
+      "name": "Le tiroir chaussettes est dans armoire",
+      "expect": { "path": "armoire/chaussettes", "type": "dir" },
+      "hint": "Le dossier `chaussettes` s'écrit tout en minuscules, dans `armoire`."
+    },
+    {
+      "kind": "file",
+      "name": "Le tiroir pulls est dans armoire",
+      "expect": { "path": "armoire/pulls", "type": "dir" },
+      "hint": "Crée le dossier `pulls` dans `armoire`, à côté de `chaussettes`."
+    },
+    {
+      "kind": "file",
+      "name": "Le tiroir pulls n'est pas vide",
+      "expect": { "path": "armoire/pulls/bleu", "type": "file" },
+      "hint": "[[git]] ne garde pas un dossier vide : mets le fichier `bleu` dans `pulls`, sinon la [[moulinette]] ne le verra pas."
+    },
+    {
+      "kind": "file",
+      "name": "Le fichier rouge contient chaude",
+      "expect": { "path": "armoire/chaussettes/rouge", "type": "file", "content": "chaude\n" },
+      "hint": "Le fichier `rouge` va dans `armoire/chaussettes`, avec le mot `chaude`."
+    }
+  ]
+}
