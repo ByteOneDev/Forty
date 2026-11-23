@@ -20,7 +20,7 @@
   "hints": [
     "Regarde l'exemple : `find` pour chercher, puis deux `sed` pour nettoyer. Relie-les avec des [[tuyaux|tuyau]] `|`.",
     "Le premier `sed` enlève le [[chemin]] : tout jusqu'au dernier `/`. Le deuxième enlève `.sh` à la fin. Ajoute-les un par un, et essaie à chaque fois.",
-    "Par exemple, `echo livres/tarte.c | sed 's|\\.c$||'` affiche `livres/tarte` : seule la fin part. Essaie chaque morceau comme ça, puis relie-les."
+    "Par exemple, `basename livres/tarte.c .c` affiche `tarte` : le chemin et la fin sont enlevés d'un coup. Fais pareil sur chaque ligne de `find`, avec tes deux `sed`."
   ],
   "rendu": ["find_sh.sh"],
   "editorFile": "find_sh.sh",
