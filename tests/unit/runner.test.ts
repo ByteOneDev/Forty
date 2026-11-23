@@ -260,7 +260,8 @@ describe('command checks', () => {
   });
 
   it('keeps the fake-commands folder out of the work dir', async () => {
-    const t = scriptTest({ reference: 'find . | wc -l', fakeCommands: { foo: 'true' } });
+    // Only `.` and the script itself: a visible `bin` would make it 3 or more.
+    const t = scriptTest({ fakeCommands: { foo: 'true' }, stdout: '       2\n' });
     const d = withScript('find . | wc -l\n');
     expect((await runChecks([t], d)).ok).toBe(true);
   });
