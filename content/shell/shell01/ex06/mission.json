@@ -1,0 +1,56 @@
+{
+  "title": "Lire un annuaire",
+  "idea": "Des [[filtres|filtre]] reliés par des [[tuyaux|tuyau]], c'est comme une chaîne d'usine : chaque ouvrier fait un seul petit travail.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "grep -v '^#'", "explain": "`grep -v` garde les lignes **sans** le [[motif]]. `^#` veut dire : un `#` tout au début. Les lignes de commentaire partent, les autres passent." },
+      { "code": "echo 'ab:cd' | cut -d: -f1 | rev", "explain": "`cut -d: -f1` coupe à chaque `:` et garde le 1er morceau : `ab`. Puis `rev` écrit chaque ligne à l'envers : tu vois `ba`." },
+      { "code": "seq 5 | sort -r | sed -n '2,4p'", "explain": "`sort -r` trie à l'envers : `5` en haut, `1` en bas. Puis `sed -n '2,4p'` affiche seulement les lignes 2 à 4 : `4`, `3`, `2`." },
+      { "code": "seq 3 | paste -sd, - | sed 's/,/, /g'", "explain": "`paste -sd, -` colle toutes les lignes en une seule, avec `,` entre elles : `1,2,3`. Puis `sed` met une espace après chaque virgule : `1, 2, 3`." }
+    ]
+  },
+  "steps": [
+    "L'éditeur a ouvert `r_dwssap.sh` : tu le rends. Il lit une liste sur son [[entrée|entrée standard]], ligne par ligne.",
+    "Dans l'ordre : enlève les lignes `#`. Garde une ligne sur deux, dès la 2e. Garde le [[login]] (avant le `:`).",
+    "Puis écris chaque login à l'envers, trie à l'envers, et garde les lignes `$FT_LINE1` à `$FT_LINE2`.",
+    "Colle-les avec `, ` entre eux et un `.` à la fin, sans retour à la ligne : `seluj, oguh.` par exemple.",
+    "Essaie : `printf 'ana:x\\nbob:x\\nzoe:x\\nleo:x\\n' | FT_LINE1=1 FT_LINE2=2 bash r_dwssap.sh`. Tu dois voir `oel, bob.`"
+  ],
+  "hints": [
+    "Regarde l'exemple : chaque [[filtre]] fait un seul travail. Relie-les avec des `|`, dans l'ordre des étapes. Ajoute-les un par un, et essaie à chaque fois.",
+    "Une ligne sur deux : `sed -n` avec `n` et `p`, comme à la mission d'avant. Pour finir, `tr -d '\\n'` enlève le retour à la ligne, puis `sed 's/$/./'` ajoute le point.",
+    "Par exemple, avec `N=3`, `seq 9 | sed -n \"${N},5p\"` affiche `3`, `4`, `5`. Les guillemets doubles laissent le `$` ouvrir la [[variable]]. Les accolades `{}` bornent son nom."
+  ],
+  "rendu": ["r_dwssap.sh"],
+  "editorFile": "r_dwssap.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "r_dwssap.sh garde les lignes 2 à 4",
+      "script": "r_dwssap.sh",
+      "stdin": "# Faux annuaire pour les tests de Forty\nalice:x:501:20:Alice:/Users/alice:/bin/zsh\nbob:x:502:20:Bob:/Users/bob:/bin/zsh\nchloe:x:503:20:Chloe:/Users/chloe:/bin/zsh\n# Les comptes suivants sont des eleves\ndavid:x:504:20:David:/Users/david:/bin/zsh\nemma:x:505:20:Emma:/Users/emma:/bin/zsh\nfarid:x:506:20:Farid:/Users/farid:/bin/zsh\ngaelle:x:507:20:Gaelle:/Users/gaelle:/bin/zsh\nhugo:x:508:20:Hugo:/Users/hugo:/bin/zsh\nines:x:509:20:Ines:/Users/ines:/bin/zsh\njules:x:510:20:Jules:/Users/jules:/bin/zsh\n",
+      "env": { "FT_LINE1": "2", "FT_LINE2": "4" },
+      "reference": "grep -v '^#' | sed -n 'n;p' | cut -d: -f1 | rev | sort -r | sed -n \"${FT_LINE1},${FT_LINE2}p\" | paste -sd, - | sed 's/,/, /g' | tr -d '\\n' | sed 's/$/./'",
+      "hint": "Ici, `FT_LINE1` vaut 2 et `FT_LINE2` vaut 4. Utilise ces [[variables|variable]] : n'écris pas les nombres toi-même."
+    },
+    {
+      "kind": "script",
+      "name": "r_dwssap.sh garde les lignes 1 à 9",
+      "script": "r_dwssap.sh",
+      "stdin": "# Faux annuaire pour les tests de Forty\nalice:x:501:20:Alice:/Users/alice:/bin/zsh\nbob:x:502:20:Bob:/Users/bob:/bin/zsh\nchloe:x:503:20:Chloe:/Users/chloe:/bin/zsh\n# Les comptes suivants sont des eleves\ndavid:x:504:20:David:/Users/david:/bin/zsh\nemma:x:505:20:Emma:/Users/emma:/bin/zsh\nfarid:x:506:20:Farid:/Users/farid:/bin/zsh\ngaelle:x:507:20:Gaelle:/Users/gaelle:/bin/zsh\nhugo:x:508:20:Hugo:/Users/hugo:/bin/zsh\nines:x:509:20:Ines:/Users/ines:/bin/zsh\njules:x:510:20:Jules:/Users/jules:/bin/zsh\n",
+      "env": { "FT_LINE1": "1", "FT_LINE2": "9" },
+      "reference": "grep -v '^#' | sed -n 'n;p' | cut -d: -f1 | rev | sort -r | sed -n \"${FT_LINE1},${FT_LINE2}p\" | paste -sd, - | sed 's/,/, /g' | tr -d '\\n' | sed 's/$/./'",
+      "hint": "La liste n'a que 5 logins après le tri : il faut les 5, du plus grand au plus petit, comme `seluj, oguh, divad, diraf, bob.`"
+    },
+    {
+      "kind": "script",
+      "name": "r_dwssap.sh affiche seluj, oguh.",
+      "script": "r_dwssap.sh",
+      "stdin": "# Faux annuaire pour les tests de Forty\nalice:x:501:20:Alice:/Users/alice:/bin/zsh\nbob:x:502:20:Bob:/Users/bob:/bin/zsh\nchloe:x:503:20:Chloe:/Users/chloe:/bin/zsh\n# Les comptes suivants sont des eleves\ndavid:x:504:20:David:/Users/david:/bin/zsh\nemma:x:505:20:Emma:/Users/emma:/bin/zsh\nfarid:x:506:20:Farid:/Users/farid:/bin/zsh\ngaelle:x:507:20:Gaelle:/Users/gaelle:/bin/zsh\nhugo:x:508:20:Hugo:/Users/hugo:/bin/zsh\nines:x:509:20:Ines:/Users/ines:/bin/zsh\njules:x:510:20:Jules:/Users/jules:/bin/zsh\n",
+      "env": { "FT_LINE1": "1", "FT_LINE2": "2" },
+      "stdout": "seluj, oguh.",
+      "hint": "Sans les `#`, une ligne sur deux dès la 2e : `bob`, `david`, `farid`, `hugo`, `jules`. À l'envers puis triés à l'envers : `seluj` puis `oguh`. Pas de retour à la ligne."
+    }
+  ]
+}

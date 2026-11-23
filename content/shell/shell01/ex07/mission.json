@@ -1,0 +1,53 @@
+{
+  "title": "Défi : les bases bizarres",
+  "idea": "Une [[base]] bizarre, c'est comme un code secret : chaque symbole remplace un chiffre, et on peut quand même compter avec.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "echo mod | tr 'mrdoc' '01234'", "explain": "`tr` change chaque signe de la 1re liste par celui à la même place dans la 2e : `m` devient `0`, `o` devient `3`, `d` devient `2`. Tu vois `032`." },
+      { "code": "echo 'ibase=5; 13' | bc", "explain": "`bc` est une calculatrice. `ibase=5` : les nombres que tu lui donnes sont en [[base]] 5. `13` en base 5 = 1×5 + 3 = 8. Tu vois `8`." },
+      { "code": "echo 'obase=13; 28' | bc", "explain": "`obase=13` : `bc` écrit le résultat en base 13. 28 = 2×13 + 2, donc tu vois `22`. Après `9`, `bc` écrit `A`, `B`, `C` pour 10, 11 et 12." },
+      { "code": "echo 4 + 1 | xargs echo 'obase=2;' | bc", "explain": "`xargs` colle ce qui arrive par le [[tuyau]] au bout de `echo 'obase=2;'`. `bc` reçoit donc `obase=2; 4 + 1` et affiche `101` : 5 en base 2." }
+    ]
+  },
+  "steps": [
+    "L'éditeur a ouvert `add_chelou.sh`. Il additionne les [[variables|variable]] `FT_NBR1` et `FT_NBR2`.",
+    "`FT_NBR1` compte avec `'\\\"?!` (0 à 4). `FT_NBR2` compte avec `mrdoc` (0 à 4). Les deux sont en [[base]] 5.",
+    "Il écrit la somme en base 13, avec les chiffres `gtaio luSnemf` (0 à 12), puis un retour à la ligne.",
+    "Attention : le 6e chiffre, celui qui vaut 5, est une espace ! Il y en a une entre `o` et `l`.",
+    "Essaie : `export FT_NBR1='!!' FT_NBR2=c`, puis `bash add_chelou.sh`. Tu dois voir `aa`. Puis « Vérifier »."
+  ],
+  "hints": [
+    "Fais-le en trois temps : traduis les signes bizarres en vrais chiffres avec `tr`. Calcule avec `bc`. Puis retraduis le résultat avec `tr`.",
+    "Pour `tr` aussi, le `\\` est spécial : donne-lui `\\\\` (deux [[antislashs|antislash]]). Pour `bc`, mets `obase` **avant** `ibase`, sinon `13` est lu en base 5 !",
+    "Par exemple, `echo 'ba + b' | tr 'ab' '01' | sed 's/^/ibase=2; /' | bc` affiche `3` : `ba` devient `10` (2 en base 2), plus `b` qui vaut 1."
+  ],
+  "rendu": ["add_chelou.sh"],
+  "editorFile": "add_chelou.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "add_chelou.sh : !! + c donne aa",
+      "script": "add_chelou.sh",
+      "env": { "FT_NBR1": "!!", "FT_NBR2": "c" },
+      "stdout": "aa\n",
+      "hint": "`!!` vaut 24 et `c` vaut 4. La somme est 28 = 2×13 + 2. Avec les chiffres `gtaio luSnemf`, ça s'écrit `aa`."
+    },
+    {
+      "kind": "script",
+      "name": "add_chelou.sh : ? + d donne une espace",
+      "script": "add_chelou.sh",
+      "env": { "FT_NBR1": "?", "FT_NBR2": "d" },
+      "stdout": " \n",
+      "hint": "`?` vaut 3 et `d` vaut 2 : la somme est 5. Le chiffre 5 est une espace : il faut une espace, puis le retour à la ligne."
+    },
+    {
+      "kind": "script",
+      "name": "add_chelou.sh traduit aussi \\ et \"",
+      "script": "add_chelou.sh",
+      "env": { "FT_NBR1": "\\\"!'", "FT_NBR2": "rocm" },
+      "reference": "echo \"$FT_NBR1 + $FT_NBR2\" | tr \"'\\\\\\\\\\\"?!\" '01234' | tr 'mrdoc' '01234' | xargs echo 'obase=13; ibase=5;' | bc | tr '0123456789ABC' 'gtaio luSnemf'",
+      "hint": "Ici, `FT_NBR1` contient `\\` et `\"`. Vérifie que ton `tr` les traduit bien : le `\\` doit valoir 1 et le `\"` 2."
+    }
+  ]
+}

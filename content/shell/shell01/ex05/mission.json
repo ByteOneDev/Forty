@@ -1,0 +1,44 @@
+{
+  "title": "Une ligne sur deux",
+  "idea": "Garder une ligne sur deux, c'est comme monter un escalier en posant le pied sur une marche sur deux.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "ls -l", "explain": "`ls -l` écrit une ligne par [[fichier]]. Attention : la 1re ligne, `total…`, n'est pas un fichier. Elle compte quand même comme une ligne !" },
+      { "code": "seq 4", "explain": "`seq 4` écrit les nombres de 1 à 4, un par ligne. C'est pratique pour essayer un [[filtre]]." },
+      { "code": "seq 4 | sed -n 'p'", "explain": "Avec `-n`, `sed` n'affiche rien tout seul. `p` lui dit : affiche cette ligne. Ici, tout s'affiche : `1`, `2`, `3`, `4`." },
+      { "code": "seq 4 | sed -n 'n;p'", "explain": "`n` passe à la ligne suivante, sans l'afficher. `sed` refait `n;p` à chaque tour : il saute 1, affiche 2, saute 3, affiche 4." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `skip.sh`. Écris dedans une seule ligne.",
+    "Elle affiche ce qu'écrit `ls -l`, mais une ligne sur deux : la 1re, la 3e, la 5e…",
+    "La ligne `total…` est la 1re : elle doit donc s'afficher.",
+    "Essaie depuis le [[dossier]] du module : `cd ..`, puis `bash ex05/skip.sh`. Reviens avec `cd ex05`.",
+    "Clique sur « Vérifier ». Tu rends le fichier `skip.sh`."
+  ],
+  "hints": [
+    "Regarde l'exemple : `ls -l`, puis un [[tuyau]] `|` vers `sed -n`.",
+    "Dans `sed`, `p` affiche et `n` saute. À chaque tour, il faut afficher une ligne, puis sauter la suivante. Dans quel ordre ?",
+    "Par exemple, `seq 6 | sed -n 'n;n;p'` affiche `3` et `6` : à chaque tour, il saute deux lignes, puis il en affiche une."
+  ],
+  "rendu": ["skip.sh"],
+  "editorFile": "skip.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "skip.sh affiche une ligne sur deux de ls -l",
+      "script": "skip.sh",
+      "setup": {
+        "a": { "content": "", "mtime": "2026-01-01T10:00" },
+        "b": { "content": "", "mtime": "2026-01-01T10:00" },
+        "c": { "content": "", "mtime": "2026-01-01T10:00" },
+        "d": { "content": "", "mtime": "2026-01-01T10:00" },
+        "e": { "content": "", "mtime": "2026-01-01T10:00" }
+      },
+      "setupScript": "touch -t 202601011000 skip.sh",
+      "reference": "ls -l | sed -n 'p;n'",
+      "hint": "Il faut les lignes 1, 3, 5… de `ls -l`, en commençant par `total`. Si `a` arrive en premier, tu as gardé les lignes 2, 4, 6."
+    }
+  ]
+}

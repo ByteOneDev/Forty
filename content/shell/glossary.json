@@ -26,5 +26,11 @@
   "tuyau": "Le signe | entre deux commandes. Ce que la première écrit coule dans la deuxième, comme l'eau dans un tuyau.",
   "extension": "La fin d'un nom de fichier, après le dernier point : .sh, .txt… Elle dit quel genre de fichier c'est.",
   "interface": "Une sortie réseau de ton Mac : le Wi-Fi, une prise pour câble… ifconfig écrit une fiche pour chacune.",
-  "adresse mac": "Le numéro unique d'une interface réseau, comme a4:83:e7:01:02:03. Il est écrit dans l'appareil dès l'usine."
+  "adresse mac": "Le numéro unique d'une interface réseau, comme a4:83:e7:01:02:03. Il est écrit dans l'appareil dès l'usine.",
+  "guillemet": "Le signe ' (simple) ou \" (double). Entre deux guillemets simples, le terminal prend tout tel quel : $, *, ? et \\ deviennent de simples lettres.",
+  "antislash": "Le signe \\, une barre penchée vers la gauche. Devant un signe spécial, il dit au terminal : prends ce signe tel quel.",
+  "filtre": "Une commande qui reçoit des lignes, en garde ou en change certaines, puis les passe plus loin. grep, sed, sort et tr sont des filtres.",
+  "entrée standard": "Ce qu'une commande lit : ce que tu tapes au clavier, ou ce qui arrive par un tuyau |.",
+  "login": "Le nom court d'un compte, celui qu'on tape pour se connecter, comme alice. Dans une liste de comptes, il est écrit en premier.",
+  "base": "La façon d'écrire les nombres. En base 10, il y a 10 chiffres (0 à 9). En base 5, seulement 5 (0 à 4) : après 4 vient 10."
 }
