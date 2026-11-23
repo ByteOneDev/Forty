@@ -1,0 +1,44 @@
+{
+  "title": "Réparer avec un patch",
+  "idea": "Un [[patch]], c'est comme une feuille d'errata glissée dans un livre : la liste des corrections, sans réécrire tout le livre.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "diff vieux neuf", "explain": "`diff` compare deux [[fichiers|fichier]], ligne par ligne. Il écrit ce qu'il faut changer pour passer de `vieux` à `neuf`. L'ordre compte : l'ancien d'abord." },
+      { "code": "diff vieux neuf > maj.diff", "explain": "Le signe `>` range cette liste dans le fichier `maj.diff`, au lieu de l'écran. Ce fichier est un [[patch]]." },
+      { "code": "cat maj.diff", "explain": "Dedans : `<` = une ligne à enlever, `>` = une ligne à ajouter. `2c2` veut dire « la ligne 2 change », `3a4` « ajoute après la ligne 3 »." },
+      { "code": "patch vieux maj.diff", "explain": "`patch` lit les corrections et les fait dans `vieux`. Après ça, `vieux` est pareil que `neuf`." }
+    ]
+  },
+  "steps": [
+    "Forty t'a préparé `a` et `b` dans le dossier des [[fichiers fournis|fournis]]. Le panneau montre son [[chemin]].",
+    "Dans le [[terminal]], va dans ce [[dossier]] : `cd ~/Forty/shell/shell00/fournis/ex09`.",
+    "Crée le [[patch]] qui transforme `a` en `b`. Range-le directement dans `~/Forty/shell/shell00/ex09/sw.diff`.",
+    "Reviens avec `cd ~/Forty/shell/shell00/ex09`, puis tape `ls` : seul `sw.diff` doit être là.",
+    "Clique sur « Vérifier ». Tu rends le fichier `sw.diff`."
+  ],
+  "hints": [
+    "Regarde l'exemple : `diff`, les deux fichiers, puis `>` et le nom du patch. L'ancien fichier vient en premier.",
+    "Ici, l'ancien c'est `a`, le nouveau c'est `b`. Après `>`, tu peux écrire le [[chemin]] complet : le fichier sera créé dans l'autre dossier.",
+    "Par exemple, `diff lundi mardi > ~/notes/jour.diff` compare `lundi` et `mardi`, et range le patch dans le dossier `notes`."
+  ],
+  "rendu": ["sw.diff"],
+  "editorFile": null,
+  "given": {
+    "a": "le chat\ndort\nsur le lit\n",
+    "b": "le chat\nmange\nsur le lit\nen silence\n"
+  },
+  "tests": [
+    {
+      "kind": "command",
+      "name": "Appliqué à a, sw.diff donne b",
+      "uses": ["sw.diff"],
+      "setup": { "a": "le chat\ndort\nsur le lit\n" },
+      "run": "patch -s -f -o resultat a sw.diff",
+      "files": [
+        { "path": "resultat", "content": "le chat\nmange\nsur le lit\nen silence\n" }
+      ],
+      "hint": "Forty applique ton patch à `a` et range le résultat dans `resultat`. Il doit être pareil que `b`. Vérifie l'ordre : `a` d'abord, `b` ensuite."
+    }
+  ]
+}

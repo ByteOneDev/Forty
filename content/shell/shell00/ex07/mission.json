@@ -1,0 +1,38 @@
+{
+  "title": "Ce que Git ne voit pas",
+  "idea": "Le fichier [[.gitignore|gitignore]], c'est un panneau « ne pas déranger » : [[git]] fait comme s'il ne voyait pas ces fichiers.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "cat .gitignore", "explain": "Ce [[fichier]] dit à [[git]] quoi laisser de côté. La ligne `*.tmp` est un [[motif]] : tous les noms qui finissent par `.tmp`. Une ligne `vieux/` vise tout le [[dossier]] `vieux`." },
+      { "code": "git status --short", "explain": "`git status` montre l'état du [[dépôt]]. `??` = un fichier que git voit, mais ne suit pas encore. Les fichiers ignorés n'apparaissent pas du tout." },
+      { "code": "git status --short --ignored", "explain": "Avec l'[[option]] `--ignored`, ils apparaissent, marqués `!!`. Mais tout est mélangé, avec des signes devant : il faut une liste plus propre." },
+      { "code": "git ls-files --others", "explain": "`git ls-files` écrit une liste de fichiers, un [[chemin]] par ligne, sans signe devant. `--others` = ceux que git ne suit pas. `--ignored` garde seulement les ignorés." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `git_ignore.sh`.",
+    "Écris dedans une seule ligne : une [[commande]] [[git]].",
+    "Elle liste les fichiers que git ignore à cause du [[.gitignore|gitignore]], un [[chemin]] par ligne, sans signe devant.",
+    "Forty la lance avec `bash git_ignore.sh`, dans un [[dépôt]] de test. L'ordre des lignes ne compte pas.",
+    "Clique sur « Vérifier ». Tu rends le fichier `git_ignore.sh`."
+  ],
+  "hints": [
+    "Pars de la dernière ligne de l'exemple. Il te faut `--others` **et** `--ignored`.",
+    "Seul, `--ignored` ne sait pas où lire les règles. L'[[option]] `--exclude-standard` lui dit : lis le fichier `.gitignore`.",
+    "Par exemple, `git ls-files --others --exclude-standard` liste les fichiers nouveaux que git ne suit pas encore, sans les ignorés."
+  ],
+  "rendu": ["git_ignore.sh"],
+  "editorFile": "git_ignore.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "git_ignore.sh liste les fichiers ignorés",
+      "script": "git_ignore.sh",
+      "setupScript": "export GIT_AUTHOR_NAME=Forty GIT_AUTHOR_EMAIL=forty@example.com GIT_AUTHOR_DATE=\"2026-01-01T12:00:00+0000\" GIT_COMMITTER_NAME=Forty GIT_COMMITTER_EMAIL=forty@example.com GIT_COMMITTER_DATE=\"2026-01-01T12:00:00+0000\"\ngit -c init.defaultBranch=main init -q\nprintf '*.log\\ncache/\\n' > .gitignore\nmkdir cache\necho x > cache/x\necho journal > a.log\necho garde > garde.txt\ngit add .gitignore garde.txt\ngit commit -qm debut",
+      "reference": "git ls-files --others --ignored --exclude-standard",
+      "compare": "sorted-lines",
+      "hint": "Le dépôt de test ignore `*.log` et `cache/`. Ton script doit afficher `a.log` et `cache/x`, un par ligne, rien d'autre."
+    }
+  ]
+}

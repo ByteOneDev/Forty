@@ -12,5 +12,12 @@
   "moulinette": "Le correcteur automatique. Il note ton rendu sur 100. Il refuse les fichiers en trop.",
   "octet": "L'unité de taille d'un fichier. Une lettre sans accent prend 1 octet. Le retour à la ligne aussi.",
   "date": "Le jour et l'heure où un fichier a été changé pour la dernière fois. Comme un tampon de la poste.",
-  "lien": "Un raccourci : un tout petit fichier qui montre le chemin vers un autre. Ouvrir le lien, c'est ouvrir l'autre."
+  "lien": "Un raccourci : un tout petit fichier qui montre le chemin vers un autre. Ouvrir le lien, c'est ouvrir l'autre.",
+  "dépôt": "Un dossier suivi par git. Il garde l'historique de tous tes changements, comme un journal.",
+  "commit": "Une photo de ton travail, rangée dans le dépôt avec un message et une date.",
+  "hash": "Le numéro unique d'un commit : 40 chiffres et lettres, comme 6793b77c… Git le calcule tout seul.",
+  "gitignore": "Un fichier nommé .gitignore. Chaque ligne donne un nom ou un motif que git doit ignorer.",
+  "motif": "Un modèle de nom. L'étoile * remplace n'importe quelles lettres : *.txt = tous les noms qui finissent par .txt.",
+  "patch": "Un fichier qui liste les changements entre deux versions d'un texte. La commande patch s'en sert pour corriger l'ancienne.",
+  "fournis": "Les fichiers que Forty prépare pour toi, dans un dossier à part : fournis. Tu t'en sers, mais tu ne les rends pas."
 }

@@ -1,0 +1,36 @@
+{
+  "title": "Les 5 derniers souvenirs",
+  "idea": "L'historique de [[git]], c'est comme un journal intime : `git log` te laisse relire les dernières pages.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "git log", "explain": "`git log` montre l'historique du [[dépôt]] : chaque [[commit]], du plus récent au plus ancien, avec son [[hash]], son auteur, sa date et son message." },
+      { "code": "git log -3", "explain": "Un nombre après le tiret garde seulement les derniers commits. Ici, les 3 plus récents. Les plus anciens ne s'affichent pas." },
+      { "code": "git log --format=%s", "explain": "L'[[option]] `--format` choisit ce qu'on écrit, une ligne par commit. `%s` = le message. `%an` = le nom de l'auteur." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `git_commit.sh`.",
+    "Écris dedans une seule ligne : une [[commande]] [[git]].",
+    "Elle affiche le [[hash]] des 5 derniers [[commits|commit]], un par ligne, et rien d'autre.",
+    "Forty la lance avec `bash git_commit.sh`, dans un [[dépôt]] de test qui a 6 commits.",
+    "Clique sur « Vérifier ». Tu rends le fichier `git_commit.sh`."
+  ],
+  "hints": [
+    "Regarde l'exemple : il te faut le nombre de commits **et** l'[[option]] `--format`, dans la même ligne.",
+    "Dans `--format`, le [[hash]] complet s'écrit `%H`, avec un H majuscule. Le `h` minuscule donne une version courte.",
+    "Par exemple, `git log -2 --format=%an` affiche le nom de l'auteur des 2 derniers commits."
+  ],
+  "rendu": ["git_commit.sh"],
+  "editorFile": "git_commit.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "git_commit.sh affiche le hash des 5 derniers commits",
+      "script": "git_commit.sh",
+      "setupScript": "export GIT_AUTHOR_NAME=Forty GIT_AUTHOR_EMAIL=forty@example.com GIT_COMMITTER_NAME=Forty GIT_COMMITTER_EMAIL=forty@example.com\ngit -c init.defaultBranch=main init -q\nfor i in 1 2 3 4 5 6; do\n  export GIT_AUTHOR_DATE=\"2026-01-0${i}T12:00:00+0000\" GIT_COMMITTER_DATE=\"2026-01-0${i}T12:00:00+0000\"\n  echo \"$i\" > f && git add f && git commit -qm \"jour $i\" || exit 1\ndone",
+      "reference": "git log -5 --format=%H",
+      "hint": "Une ligne par commit : juste les 40 caractères du hash, rien devant ni derrière. Utilise `--format`, pas `--pretty=format:` (il oublie le dernier retour à la ligne)."
+    }
+  ]
+}

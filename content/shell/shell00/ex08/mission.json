@@ -1,0 +1,53 @@
+{
+  "title": "Faire le ménage",
+  "idea": "La [[commande]] `find`, c'est comme ranger ta chambre : tu ouvres chaque tiroir et tu jettes les vieux bouts de papier.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "find . -name '*.tmp'", "explain": "`find` fouille le [[dossier]] `.` (celui où tu es) et tous ses sous-dossiers. `-name` garde les noms qui suivent le [[motif]] `*.tmp`. Les guillemets protègent le `*`." },
+      { "code": "find . -type f -name 'vieux*'", "explain": "`-type f` garde seulement les [[fichiers|fichier]], pas les dossiers. Le motif `vieux*` = les noms qui **commencent** par `vieux`." },
+      { "code": "find . \\( -name '*.tmp' -o -name '*.bak' \\) -print", "explain": "`-o` veut dire « ou ». Les parenthèses, écrites `\\(` et `\\)`, groupent les deux choix. `-print` affiche le [[chemin]] de chaque fichier trouvé." },
+      { "code": "find . -name '*.bak' -delete", "explain": "`-delete` efface ce que `find` a trouvé. Attention : pas de corbeille ! Essaie d'abord sans `-delete`, pour voir la liste." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert `clean`. Écris dedans une seule ligne : une [[commande]] `find`.",
+    "Elle fouille le [[dossier]] où elle est lancée, et tous ses sous-dossiers.",
+    "Elle trouve les fichiers dont le nom finit par `~`, ou bien commence **et** finit par `#`.",
+    "Elle affiche le [[chemin]] de chacun, puis elle les efface.",
+    "Clique sur « Vérifier ». Tu rends le fichier `clean` : Forty le lance avec `bash clean`, dans un dossier de test."
+  ],
+  "hints": [
+    "Regarde l'exemple : tout y est. Il te faut deux [[motifs|motif]], reliés par `-o`. Essaie d'abord sans `-delete`.",
+    "Un nom qui finit par `~` : le `*` vient avant. Un nom entre deux `#` : le `*` va au milieu. Mets chaque motif entre guillemets simples, et les deux choix entre `\\(` et `\\)`.",
+    "Par exemple, pour jeter les `.tmp` et les noms qui commencent par `old` : `find . -type f \\( -name '*.tmp' -o -name 'old*' \\) -print -delete`."
+  ],
+  "rendu": ["clean"],
+  "editorFile": "clean",
+  "tests": [
+    {
+      "kind": "command",
+      "name": "clean affiche et efface les brouillons",
+      "uses": ["clean"],
+      "run": "bash clean",
+      "setup": {
+        "brouillon~": "a\n",
+        "#note#": "b\n",
+        "dos/#x#": "c\n",
+        "dos/y~": "d\n",
+        "garde.txt": "e\n",
+        "#pas-fini": "f\n"
+      },
+      "reference": "find . -type f \\( -name '*~' -o -name '#*#' \\) -print -delete",
+      "compare": "sorted-lines",
+      "files": [
+        { "path": "garde.txt", "exists": true },
+        { "path": "#pas-fini", "exists": true },
+        { "path": "brouillon~", "exists": false },
+        { "path": "#note#", "exists": false },
+        { "path": "dos/y~", "exists": false }
+      ],
+      "hint": "`brouillon~`, `#note#`, `dos/#x#` et `dos/y~` doivent être affichés, puis effacés. `#pas-fini` reste : il ne finit pas par `#`."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Les bonnes options",
+  "idea": "Les [[options|option]] d'une [[commande]], c'est comme les réglages d'un appareil photo : même appareil, autre photo.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "ls -m", "explain": "Avec l'[[option]] `-m`, `ls` écrit tous les noms sur une seule ligne, séparés par des virgules : `a, b, c`." },
+      { "code": "ls -p", "explain": "`-p` ajoute une barre `/` après le nom de chaque [[dossier]]. Tu vois tout de suite qui est un tiroir." },
+      { "code": "ls -t", "explain": "`-t` trie par [[date]] : le [[fichier]] changé le plus récemment vient en premier." },
+      { "code": "echo \"ls -l\" > liste", "explain": "Ici, on écrit une [[commande]] dans le fichier `liste`. Ensuite, `bash liste` la lance, comme si tu l'avais tapée toi-même. Ce fichier est un petit [[script]]." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `midLS`.",
+    "Écris dedans une seule ligne : la [[commande]] `ls` avec les bonnes [[options|option]].",
+    "Elle sépare les noms par des virgules, met `/` après les [[dossiers|dossier]] et montre le plus récent d'abord.",
+    "Essaie-la dans le terminal : `bash midLS`. Les fichiers cachés (nom qui commence par un point) ne s'affichent pas.",
+    "Clique sur « Vérifier ». Tu rends le fichier `midLS` : Forty le lance avec `bash midLS`."
+  ],
+  "hints": [
+    "Regarde l'exemple : il montre les trois [[options|option]] une par une. Ici, il te faut les trois ensemble.",
+    "Tu peux coller les options derrière un seul tiret. L'ordre des lettres ne change rien ici. N'ajoute pas `-a` : il montrerait les fichiers cachés.",
+    "Par exemple, `ls -l -r` peut aussi s'écrire `ls -lr`. Ton fichier ne contient que la ligne de la commande, rien d'autre."
+  ],
+  "rendu": ["midLS"],
+  "editorFile": "midLS",
+  "tests": [
+    {
+      "kind": "command",
+      "name": "midLS liste les fichiers avec virgules, / et le plus récent d'abord",
+      "uses": ["midLS"],
+      "run": "bash midLS",
+      "setupScript": "mkdir dossier; touch -t 202601010000 vieux; touch -t 202602010000 dossier; touch -t 202603010000 recent; touch .cache",
+      "reference": "ls -mpt",
+      "hint": "Dans le dossier de test, la bonne ligne ressemble à `midLS, recent, dossier/, vieux` : des virgules, un `/` après le dossier, le plus récent d'abord."
+    }
+  ]
+}

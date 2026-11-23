@@ -2,10 +2,15 @@
   "id": "shell00",
   "title": "Shell 00 — Premiers pas",
   "missions": [
-    { "id": "ex00", "points": 20 },
-    { "id": "ex01", "points": 20 },
-    { "id": "ex02", "points": 20 },
-    { "id": "ex03", "points": 20 },
-    { "id": "ex04", "points": 20 }
+    { "id": "ex00", "points": 10 },
+    { "id": "ex01", "points": 10 },
+    { "id": "ex02", "points": 10 },
+    { "id": "ex03", "points": 10 },
+    { "id": "ex04", "points": 10 },
+    { "id": "ex05", "points": 10 },
+    { "id": "ex06", "points": 10 },
+    { "id": "ex07", "points": 10 },
+    { "id": "ex08", "points": 10 },
+    { "id": "ex09", "points": 10 }
   ]
 }
