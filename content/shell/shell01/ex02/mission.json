@@ -1,0 +1,42 @@
+{
+  "title": "Compter tout",
+  "idea": "Compter tout, c'est comme vider un carton pour compter chaque objet, sans oublier le carton lui-même.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "find .", "explain": "Sans [[motif]], `find` écrit tout : le [[dossier]] `.` lui-même, chaque [[fichier]] et chaque sous-dossier. Un [[chemin]] par ligne." },
+      { "code": "find . | wc -l", "explain": "Le [[tuyau]] `|` envoie cette liste à `wc -l`, qui compte les lignes. Une ligne = un objet trouvé." },
+      { "code": "echo \"   12\" | tr -d ' '", "explain": "Sur Mac, `wc` met des espaces devant le nombre, comme `   12`. `tr -d ' '` efface (`-d`) chaque espace : il reste `12`." },
+      { "code": "ls | wc -l", "explain": "Attention : `ls` ne regarde pas dans les sous-dossiers, et il oublie les fichiers cachés. Il compte moins que `find`." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `count_files.sh`.",
+    "Écris dedans une seule ligne : elle compte les fichiers **et** les [[dossiers|dossier]], ici et dans les sous-dossiers.",
+    "Le dossier de départ compte aussi. Elle affiche juste le nombre, sans espace devant.",
+    "Essaie : `bash count_files.sh`. Ici, tu devrais voir `2` : le dossier et ton fichier.",
+    "Clique sur « Vérifier ». Tu rends le fichier `count_files.sh`."
+  ],
+  "hints": [
+    "Regarde l'exemple : `find` pour tout lister, `wc -l` pour compter, `tr` pour enlever les espaces. Relie-les avec des [[tuyaux|tuyau]] `|`.",
+    "`ls` ne suffit pas : il ne descend pas dans les sous-[[dossiers|dossier]]. `find .` sans [[option]] liste tout, le dossier `.` compris.",
+    "Par exemple, `find . -name '*.txt' | wc -l | tr -d ' '` compte seulement les fichiers texte, sans espace devant le nombre."
+  ],
+  "rendu": ["count_files.sh"],
+  "editorFile": "count_files.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "count_files.sh compte les fichiers et les dossiers",
+      "script": "count_files.sh",
+      "setup": {
+        "a": "a\n",
+        "b": "b\n",
+        "dos/c": "c\n",
+        "dos/sous/d": "d\n"
+      },
+      "reference": "find . | wc -l | tr -d ' '",
+      "hint": "Le dossier de test contient `a`, `b`, `dos/c`, `dos/sous/d` et ton script. Avec `.`, `dos` et `dos/sous`, ça fait `8`. Juste le nombre, sans espace."
+    }
+  ]
+}

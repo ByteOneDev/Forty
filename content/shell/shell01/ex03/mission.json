@@ -1,0 +1,39 @@
+{
+  "title": "Les adresses MAC",
+  "idea": "Lire les [[adresses MAC|adresse mac]], c'est comme trier une pile d'enveloppes en ne gardant que l'adresse écrite dessus.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "ifconfig", "explain": "`ifconfig` écrit une fiche pour chaque [[interface]] de ton Mac : Wi-Fi, câble… C'est long ! Chaque fiche a plusieurs lignes." },
+      { "code": "ifconfig | grep ether", "explain": "Le [[tuyau]] `|` envoie tout ça à `grep`, qui garde seulement les lignes avec le mot `ether`. C'est la ligne de l'[[adresse MAC|adresse mac]], comme `ether a4:83:e7:01:02:03`." },
+      { "code": "echo 'lait: 2 litres' | sed 's/.*: //'", "explain": "`sed` remplace `.*: ` (tout jusqu'à `: `, espace compris) par rien. Il reste `2 litres`." },
+      { "code": "echo '2 litres' | cut -d' ' -f1", "explain": "`cut` coupe chaque ligne en morceaux. `-d' '` : on coupe aux espaces. `-f1` : on garde le 1er morceau. Il reste `2`." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `MAC.sh`.",
+    "Écris dedans une seule ligne : elle affiche les [[adresses MAC|adresse mac]] de ton Mac, une par ligne, rien d'autre.",
+    "Essaie : `bash MAC.sh`. Tu dois voir des lignes comme `a4:83:e7:01:02:03`. Leur nombre dépend de ton Mac.",
+    "Forty vérifie avec une fausse liste d'[[interfaces|interface]], toujours la même. Tes vraies adresses restent chez toi.",
+    "Clique sur « Vérifier ». Tu rends le fichier `MAC.sh`."
+  ],
+  "hints": [
+    "Regarde l'exemple : `ifconfig`, puis `grep` pour garder les lignes `ether`, puis `sed` pour enlever le début. Relie tout avec des [[tuyaux|tuyau]] `|`.",
+    "Avec `sed`, enlève tout jusqu'à `ether ` (espace compris). S'il reste un espace à la fin, `cut` avec `-d' '` et `-f1` le coupe.",
+    "Par exemple, `echo 'nom: Lou' | sed 's/.*nom: //'` affiche `Lou` : tout ce qui était devant a disparu."
+  ],
+  "rendu": ["MAC.sh"],
+  "editorFile": "MAC.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "MAC.sh affiche les adresses MAC, une par ligne",
+      "script": "MAC.sh",
+      "fakeCommands": {
+        "ifconfig": "cat <<'EOF'\nen0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\toptions=400<CHANNEL_IO>\n\tether a4:83:e7:01:02:03\n\tinet 192.168.1.20 netmask 0xffffff00 broadcast 192.168.1.255\n\tmedia: autoselect\n\tstatus: active\nen1: flags=8963<UP,BROADCAST,SMART,RUNNING,PROMISC,SIMPLEX,MULTICAST> mtu 1500\n\tether 00:1c:42:aa:bb:cc\n\tmedia: autoselect <full-duplex>\n\tstatus: inactive\nbridge0: flags=8822<BROADCAST,SMART,SIMPLEX,MULTICAST> mtu 1500\n\toptions=63<RXCSUM,TXCSUM,TSO4,TSO6>\n\tether de:ad:be:ef:00:01\n\tmedia: <unknown type>\n\tstatus: inactive\nEOF"
+      },
+      "stdout": "a4:83:e7:01:02:03\n00:1c:42:aa:bb:cc\nde:ad:be:ef:00:01\n",
+      "hint": "La fausse liste a 3 adresses. Il faut afficher juste `a4:83:e7:01:02:03`, `00:1c:42:aa:bb:cc` et `de:ad:be:ef:00:01`, une par ligne, sans `ether` devant."
+    }
+  ]
+}

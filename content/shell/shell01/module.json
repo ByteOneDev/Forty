@@ -1,0 +1,10 @@
+{
+  "id": "shell01",
+  "title": "Shell 01 — Scripts et tuyaux",
+  "missions": [
+    { "id": "ex00", "points": 25 },
+    { "id": "ex01", "points": 25 },
+    { "id": "ex02", "points": 25 },
+    { "id": "ex03", "points": 25 }
+  ]
+}

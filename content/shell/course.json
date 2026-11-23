@@ -3,5 +3,5 @@
   "title": "Shell",
   "summary": "Parler à ton Mac avec des commandes. C'est la base de tout : on commence ici.",
   "requires": [],
-  "modules": ["shell00"]
+  "modules": ["shell00", "shell01"]
 }

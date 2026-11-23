@@ -19,5 +19,12 @@
   "gitignore": "Un fichier nommé .gitignore. Chaque ligne donne un nom ou un motif que git doit ignorer.",
   "motif": "Un modèle de nom. L'étoile * remplace n'importe quelles lettres : *.txt = tous les noms qui finissent par .txt.",
   "patch": "Un fichier qui liste les changements entre deux versions d'un texte. La commande patch s'en sert pour corriger l'ancienne.",
-  "fournis": "Les fichiers que Forty prépare pour toi, dans un dossier à part : fournis. Tu t'en sers, mais tu ne les rends pas."
+  "fournis": "Les fichiers que Forty prépare pour toi, dans un dossier à part : fournis. Tu t'en sers, mais tu ne les rends pas.",
+  "variable": "Une boîte avec un nom, qui garde une valeur. FT_USER=nobody range nobody dedans. $FT_USER ouvre la boîte.",
+  "utilisateur": "Une personne (ou un rôle) qui a un compte sur le Mac, avec un nom. La commande whoami te donne le tien.",
+  "groupe": "Un club d'utilisateurs du Mac. Être dans un groupe donne des droits en plus, comme un badge.",
+  "tuyau": "Le signe | entre deux commandes. Ce que la première écrit coule dans la deuxième, comme l'eau dans un tuyau.",
+  "extension": "La fin d'un nom de fichier, après le dernier point : .sh, .txt… Elle dit quel genre de fichier c'est.",
+  "interface": "Une sortie réseau de ton Mac : le Wi-Fi, une prise pour câble… ifconfig écrit une fiche pour chacune.",
+  "adresse mac": "Le numéro unique d'une interface réseau, comme a4:83:e7:01:02:03. Il est écrit dans l'appareil dès l'usine."
 }

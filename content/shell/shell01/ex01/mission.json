@@ -1,0 +1,44 @@
+{
+  "title": "Trouver les scripts",
+  "idea": "Chercher les [[scripts|script]], c'est comme fouiller une pile de livres de cuisine pour sortir chaque fiche recette.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "find . -name '*.sh'", "explain": "`find` fouille le [[dossier]] où tu es et tous ses sous-dossiers. Le [[motif]] `*.sh` garde les noms qui finissent par `.sh`. Un [[chemin]] par ligne, comme `./dos/b.sh`." },
+      { "code": "echo ./dos/b.sh | sed 's|.*/||'", "explain": "Le [[tuyau]] `|` envoie le texte à `sed`, qui change du texte. `s|avant|après|` remplace. `.*/` = tout jusqu'au dernier `/`, remplacé par rien. Il reste `b.sh`." },
+      { "code": "echo b.sh | sed 's|\\.sh$||'", "explain": "Ici, `sed` enlève l'[[extension]] `.sh`. `\\.` = un vrai point. Le `$` veut dire « à la fin » : ce n'est pas une [[variable]], car il est entre guillemets simples. Il reste `b`." },
+      { "code": "find . -name '*.txt' | sed 's|.*/||'", "explain": "Avec des tuyaux, tout s'enchaîne : `find` trouve, `sed` nettoie. Chaque [[commande]] reçoit ce qu'écrit celle d'avant." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `find_sh.sh`.",
+    "Écris une seule ligne : elle cherche les fichiers qui finissent par `.sh`, ici et dans les sous-[[dossiers|dossier]].",
+    "Pour chacun, elle affiche juste le nom : sans le [[chemin]] devant, et sans `.sh` à la fin.",
+    "Essaie depuis le dossier du module : `cd ..`, puis `bash ex01/find_sh.sh`. Reviens avec `cd ex01`.",
+    "Clique sur « Vérifier ». Tu rends le fichier `find_sh.sh`. Il se trouve lui-même : c'est normal."
+  ],
+  "hints": [
+    "Regarde l'exemple : `find` pour chercher, puis deux `sed` pour nettoyer. Relie-les avec des [[tuyaux|tuyau]] `|`.",
+    "Le premier `sed` enlève le [[chemin]] : tout jusqu'au dernier `/`. Le deuxième enlève `.sh` à la fin. Ajoute-les un par un, et essaie à chaque fois.",
+    "Par exemple, `find . -name '*.txt' | sed 's|.*/||' | sed 's|\\.txt$||'` affiche le nom des fichiers texte, sans chemin ni `.txt`."
+  ],
+  "rendu": ["find_sh.sh"],
+  "editorFile": "find_sh.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "find_sh.sh affiche le nom des scripts, sans chemin ni .sh",
+      "script": "find_sh.sh",
+      "setup": {
+        "a.sh": "echo a\n",
+        "dos/b.sh": "echo b\n",
+        "dos/sous/c.sh": "echo c\n",
+        "d.txt": "d\n",
+        "e.sh.txt": "e\n"
+      },
+      "reference": "find . -name '*.sh' | sed 's|.*/||' | sed 's|\\.sh$||'",
+      "compare": "sorted-lines",
+      "hint": "Dans le dossier de test, il faut afficher `a`, `b`, `c` et `find_sh`, un par ligne. `d.txt` et `e.sh.txt` ne finissent pas par `.sh`."
+    }
+  ]
+}

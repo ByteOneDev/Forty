@@ -1,0 +1,45 @@
+{
+  "title": "Tes groupes",
+  "idea": "Un [[groupe]], c'est comme un club : ton Mac te donne un badge pour chaque club dont tu fais partie.",
+  "example": {
+    "language": "shell",
+    "lines": [
+      { "code": "export FT_USER=nobody", "explain": "Ceci range le mot `nobody` dans une [[variable]] nommée `FT_USER`. Pas d'espace autour du `=`. `export` la passe aux [[scripts|script]] que tu lances ensuite." },
+      { "code": "echo $FT_USER", "explain": "Le `$` devant le nom ouvre la boîte : `echo` affiche `nobody`. Sans le `$`, tu verrais juste le mot `FT_USER`." },
+      { "code": "id -Gn nobody", "explain": "`id -Gn` écrit les [[groupes|groupe]] d'un [[utilisateur]], sur une ligne, séparés par des espaces. `nobody` est un utilisateur qui existe sur tous les Mac." },
+      { "code": "echo \"a b c\" | tr ' ' '-'", "explain": "Le [[tuyau]] `|` fait couler ce qu'écrit `echo` dans `tr`, comme l'eau dans un tuyau. `tr` change chaque espace en tiret : tu vois `a-b-c`." }
+    ]
+  },
+  "steps": [
+    "L'éditeur, au-dessus du [[terminal]], a déjà ouvert le [[fichier]] `print_groups.sh`.",
+    "Écris dedans une seule ligne : elle affiche les [[groupes|groupe]] de l'[[utilisateur]] rangé dans `FT_USER`.",
+    "Les groupes sont séparés par des virgules, sans espace, comme `club1,club2,club3`.",
+    "Essaie : `export FT_USER=nobody`, puis `bash print_groups.sh`. Essaie aussi ton nom : `whoami` te le donne.",
+    "Clique sur « Vérifier ». Forty essaie avec `root` puis `nobody`. Tu rends le fichier `print_groups.sh`."
+  ],
+  "hints": [
+    "Regarde l'exemple : il te faut `id -Gn`, la [[variable]] `FT_USER`, puis un [[tuyau]] `|` vers `tr`.",
+    "Pour ouvrir la variable, mets un `$` devant son nom. `tr` reçoit deux choses entre guillemets : ce qu'on enlève, puis ce qu'on met à la place.",
+    "Par exemple, `echo $HOME | tr '/' ':'` ouvre la variable `HOME` (ton [[dossier]] perso) et change chaque `/` en `:`."
+  ],
+  "rendu": ["print_groups.sh"],
+  "editorFile": "print_groups.sh",
+  "tests": [
+    {
+      "kind": "script",
+      "name": "print_groups.sh affiche les groupes de root",
+      "script": "print_groups.sh",
+      "env": { "FT_USER": "root" },
+      "reference": "id -Gn $FT_USER | tr ' ' ','",
+      "hint": "Il faut une seule ligne : les groupes séparés par des virgules, sans espace, comme `club1,club2,club3`. Utilise `$FT_USER` : n'écris pas le nom toi-même."
+    },
+    {
+      "kind": "script",
+      "name": "print_groups.sh affiche les groupes de nobody",
+      "script": "print_groups.sh",
+      "env": { "FT_USER": "nobody" },
+      "reference": "id -Gn $FT_USER | tr ' ' ','",
+      "hint": "Ici, `FT_USER` vaut `nobody`. Si tu as écrit `root` dans ton script, remplace-le par la variable `$FT_USER`."
+    }
+  ]
+}
