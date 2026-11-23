@@ -2,7 +2,6 @@
   "id": "shell00",
   "title": "Shell 00 — Premiers pas",
   "missions": [
-    { "id": "ex00", "points": 50 },
-    { "id": "ex01", "points": 50 }
+    { "id": "ex00", "points": 100 }
   ]
 }

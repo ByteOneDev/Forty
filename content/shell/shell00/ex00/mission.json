@@ -20,7 +20,7 @@
     "Par exemple, pour écrire `A` dans un fichier `a` : `echo \"A\" > a`. À toi d'adapter."
   ],
   "rendu": ["z"],
-  "editorFile": "z",
+  "editorFile": null,
   "tests": [
     {
       "kind": "file",
