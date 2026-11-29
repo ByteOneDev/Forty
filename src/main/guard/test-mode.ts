@@ -1,7 +1,10 @@
-import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { GuardPaths } from './privileged';
+import {
+  CancelledError, GuardError, NeedsPasswordError, runTool, sudoError, sudoersRule,
+  type GuardPaths, type Privileged,
+} from './privileged';
 
 /**
  * Test mode: the same root helper, with its paths moved into `root` and fake
@@ -63,4 +66,52 @@ esac`,
   }
   if (!existsSync(paths.hosts)) await writeFile(paths.hosts, '127.0.0.1\tlocalhost\n::1\tlocalhost\n');
   return { helper, paths };
+}
+
+export interface TestGuard {
+  paths: GuardPaths;
+  /** the patched helper, standing for the one shipped with Forty */
+  bundledHelper: string;
+  priv: Privileged;
+  /** every fake system tool call, e.g. "pfctl -X 4242" */
+  calls(): Promise<string[]>;
+}
+
+/**
+ * The guard in test mode. `run` behaves like `sudo -n` (refused until the rule is
+ * "installed"), `runAsAdmin` like the password dialog (a file named `cancel` in root
+ * makes it a cancel).
+ */
+export async function makeTestGuard(
+  root: string,
+  opts: { pfBroken?: boolean; source?: string } = {},
+): Promise<TestGuard> {
+  const { helper: bundledHelper, paths } = await buildTestHelper(root, opts);
+  const exec = (args: string[]) => runTool('/bin/sh', [paths.helper, ...args], sudoError, 30_000);
+  const priv: Privileged = {
+    async run(args) {
+      if (!existsSync(paths.sudoers) || !existsSync(paths.helper)) throw new NeedsPasswordError('sudo demande un mot de passe');
+      await exec(args);
+    },
+    async runAsAdmin(job) {
+      if (existsSync(join(root, 'cancel'))) throw new CancelledError('annulé');
+      if (job.install) {
+        await copyFile(job.install.helper, paths.helper);
+        await chmod(paths.helper, 0o755);
+        await copyFile(job.install.list, paths.list);
+        await chmod(paths.list, 0o644);
+        await writeFile(paths.sudoers, `${sudoersRule(job.install.user, paths.helper)}\n`);
+      }
+      if (job.args.length) {
+        await exec(job.args).catch((e: unknown) => {
+          throw e instanceof GuardError ? e : new GuardError(e instanceof Error ? e.message : String(e));
+        });
+      }
+    },
+  };
+  const calls = async () => {
+    const f = join(root, 'calls.log');
+    return existsSync(f) ? (await readFile(f, 'utf8')).split('\n').filter(Boolean) : [];
+  };
+  return { paths, bundledHelper, priv, calls };
 }
