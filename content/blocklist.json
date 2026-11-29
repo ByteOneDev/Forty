@@ -1,0 +1,16 @@
+{
+  "services": [
+    { "name": "ChatGPT", "hosts": ["chatgpt.com", "www.chatgpt.com", "chat.openai.com", "auth.openai.com", "cdn.oaistatic.com", "sora.com"] },
+    { "name": "Claude", "hosts": ["claude.ai", "www.claude.ai"] },
+    { "name": "Gemini", "hosts": ["gemini.google.com", "bard.google.com", "aistudio.google.com", "notebooklm.google.com"] },
+    { "name": "Copilot", "hosts": ["copilot.microsoft.com", "copilot.cloud.microsoft"] },
+    { "name": "Perplexity", "hosts": ["perplexity.ai", "www.perplexity.ai"] },
+    { "name": "Mistral (Le Chat)", "hosts": ["chat.mistral.ai"] },
+    { "name": "DeepSeek", "hosts": ["chat.deepseek.com"] },
+    { "name": "Grok", "hosts": ["grok.com", "www.grok.com"] },
+    { "name": "Meta AI", "hosts": ["meta.ai", "www.meta.ai"] },
+    { "name": "Poe", "hosts": ["poe.com", "www.poe.com"] },
+    { "name": "Phind", "hosts": ["phind.com", "www.phind.com"] },
+    { "name": "You.com", "hosts": ["you.com", "www.you.com"] }
+  ]
+}
