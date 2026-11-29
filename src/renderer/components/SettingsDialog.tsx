@@ -3,6 +3,7 @@ import type { CheckResult, Settings } from '@shared/types';
 import { THEMES, type Theme } from '../theme/themes';
 import { CODE_FONTS, UI_FONTS } from '../fonts/fonts';
 import { useSettings } from '../state/settings-context';
+import { GuardSection } from './GuardSection';
 
 interface Props {
   onClose(): void;
@@ -156,6 +157,8 @@ export function SettingsDialog({ onClose, onCheckResult }: Props) {
               format={(v) => v.toFixed(1)} onChange={set('lineHeight')} />
             <p className="sample">{SAMPLE}</p>
           </section>
+
+          <GuardSection />
 
           <section className="settings-section">
             <h3>Moulinette</h3>

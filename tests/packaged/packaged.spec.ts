@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
@@ -33,6 +33,9 @@ test(`the installed ${arch} app opens, shows the logo and runs a real terminal`,
   await expect(page.getByRole('region', { name: 'Shell' })).toContainText('Ouvert', { timeout: 10_000 });
   await expect(page.getByRole('region', { name: 'Shell' })).toContainText('Shell 00 — Premiers pas');
   await expect(page.getByRole('region', { name: 'Shell' })).toContainText('Shell 01 — Scripts et tuyaux');
+  // The AI-block helper ships in the Resources; hidden runs use the guard's test mode.
+  expect(existsSync(join(executablePath, '../../Resources/guard/forty-guard.sh'))).toBe(true);
+  await expect(page.locator('.topbar .guard-badge')).toHaveText("Bloquer l'IA");
   await page.getByRole('button', { name: /Brouillon/ }).click();
   await page.getByTestId('terminal').click();
   await page.keyboard.type('echo packaged-ok');

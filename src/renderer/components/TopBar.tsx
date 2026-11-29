@@ -1,4 +1,5 @@
 import { FortyMark } from './FortyMark';
+import { GuardBadge } from './GuardBadge';
 
 export interface Crumb {
   label: string;
@@ -37,6 +38,7 @@ export function TopBar({ crumbs, onOpenSettings }: Props) {
         ))}
       </nav>
       <div className="topbar-spacer" />
+      <GuardBadge onOpenSettings={onOpenSettings} />
       <button type="button" className="btn btn-icon" aria-label="Réglages" title="Réglages" onClick={onOpenSettings}>
         <GearIcon />
       </button>
