@@ -6,7 +6,7 @@
     "lines": [
       { "code": "echo \"Bonjour\" > lettre", "explain": "Tu crées le [[fichier]] `lettre`. Il pèse 8 [[octets|octet]] : 7 lettres, plus 1 pour le retour à la ligne." },
       { "code": "touch -t 202512251830 lettre", "explain": "`touch -t` change la [[date]] du fichier. Les chiffres se lisent : année 2025, mois 12, jour 25, heure 18, minute 30. Donc le 25 décembre à 18 h 30." },
-      { "code": "ls -l lettre", "explain": "`ls -l` montre la taille en octets (ici `8`), puis la date. Les mois sont écrits en anglais : `Dec` = décembre." },
+      { "code": "ls -l lettre", "explain": "`ls -l` montre la taille en octets (ici `8`), puis la date. Le mois est en français (`déc.`) ou en anglais (`Dec`). `ls -lT` montre toujours la date complète, avec l'heure et l'année." },
       { "code": "tar -cf boite.tar lettre", "explain": "[[git]] ne garde pas les dates. L'[[archive]] `boite.tar`, elle, garde la date et la taille. Ensuite, tu peux effacer `lettre` avec `rm`." }
     ]
   },
@@ -33,7 +33,7 @@
       "entries": [
         { "path": "souvenir", "size": 42, "mtime": "2026-06-01T23:42", "mode": "644" }
       ],
-      "hint": "Vérifie avec `ls -l` avant d'emballer : `-rw-r--r--`, 42 octets, et `Jun 1` (1er juin). Écrire dans le fichier change sa date : `touch` en dernier."
+      "hint": "Vérifie avec `ls -lT` avant d'emballer : `-rw-r--r--`, 42 octets, et le `1 juin` (ou `Jun 1`) à `23:42:00`. Écrire dans le fichier change sa date : `touch` en dernier."
     }
   ]
 }

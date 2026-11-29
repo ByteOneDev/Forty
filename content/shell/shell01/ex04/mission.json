@@ -11,14 +11,14 @@
     ]
   },
   "steps": [
-    "Pas d'éditeur ici : dans le [[terminal]], crée un [[fichier]] nommé `\"\\?$*'MaRViN'*$?\\\"`. Il fait 18 signes.",
+    "Ici, pas besoin de l'éditeur : dans le [[terminal]], crée un [[fichier]] nommé `\"\\?$*'MaRViN'*$?\\\"`. Il fait 18 signes.",
     "Il contient juste `42`, sans retour à la ligne : utilise `echo -n` et `>`.",
     "Tape le nom entre [[guillemets simples|guillemet]] `'`. Pour chaque `'` du nom, tape `'\\''` : on ferme, `\\'`, on rouvre.",
     "Vérifie : `ls`, puis `cat -e *MaRViN*`. Tu dois voir `42` sans `$`. Le [[motif]] `*MaRViN*` trouve ton fichier.",
     "Un fichier raté ? `rm -i *MaRViN*` te demande pour chacun : `y` efface, `n` garde. Puis clique sur « Vérifier »."
   ],
   "hints": [
-    "Regarde l'exemple : `echo -n` pour le contenu, `>` pour le nom. Tout le défi, c'est de bien taper le nom.",
+    "Regarde l'exemple : `echo -n` pour le contenu, `>` pour le nom. Tout le défi, c'est de bien taper le nom. Tu vois `quote>` ou `dquote>` ? Appuie sur Ctrl + C, puis recommence.",
     "Recopie le nom signe par signe, entre `'`. Seuls les deux `'` autour de `MaRViN` changent : chacun devient `'\\''`. Le `\\` du nom reste tel quel.",
     "Par exemple, `echo -n 7 > 'a\"$'\\''b'` crée un fichier nommé `a\"$'b` qui contient `7`. Pour l'effacer : `rm` et le même nom, tapé pareil."
   ],

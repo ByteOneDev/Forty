@@ -4,7 +4,7 @@
   "example": {
     "language": "shell",
     "lines": [
-      { "code": "grep -v '^#'", "explain": "`grep -v` garde les lignes **sans** le [[motif]]. `^#` veut dire : un `#` tout au début. Les lignes de commentaire partent, les autres passent." },
+      { "code": "printf '#a\\nb\\n' | grep -v '^#'", "explain": "`printf` écrit 2 lignes : `#a` et `b`. `grep -v` garde les lignes **sans** le [[motif]]. `^#` = un `#` tout au début. Tu vois seulement `b`." },
       { "code": "echo 'ab:cd' | cut -d: -f1 | rev", "explain": "`cut -d: -f1` coupe à chaque `:` et garde le 1er morceau : `ab`. Puis `rev` écrit chaque ligne à l'envers : tu vois `ba`." },
       { "code": "seq 5 | sort -r | sed -n '2,4p'", "explain": "`sort -r` trie à l'envers : `5` en haut, `1` en bas. Puis `sed -n '2,4p'` affiche seulement les lignes 2 à 4 : `4`, `3`, `2`." },
       { "code": "seq 3 | paste -sd, - | sed 's/,/, /g'", "explain": "`paste -sd, -` colle toutes les lignes en une seule, avec `,` entre elles : `1,2,3`. Puis `sed` met une espace après chaque virgule : `1, 2, 3`." }

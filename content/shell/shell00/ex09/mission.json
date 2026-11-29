@@ -31,6 +31,14 @@
   "tests": [
     {
       "kind": "command",
+      "name": "sw.diff n'est pas vide",
+      "uses": ["sw.diff"],
+      "run": "test -s sw.diff && echo ok",
+      "stdout": "ok\n",
+      "hint": "Ton `sw.diff` est vide : `diff` n'a pas trouvé `a` et `b`. Va d'abord dans le dossier des fichiers fournis (`cd ~/Forty/shell/shell00/fournis/ex09`), puis relance `diff`."
+    },
+    {
+      "kind": "command",
       "name": "Appliqué à a, sw.diff donne b",
       "uses": ["sw.diff"],
       "setup": { "a": "le chat\ndort\nsur le lit\n" },

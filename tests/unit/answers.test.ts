@@ -22,6 +22,13 @@ describe('the content shipped with Forty', () => {
     }
   });
 
+  it('marks every mission whose checks call git as needsGit', () => {
+    const callsGit = (t: object) => /(^|[\s;&|("])git\s/m.test(JSON.stringify(t).replace(/\\n/g, '\n'));
+    for (const { mission, where } of allMissions) {
+      if (mission.tests.some(callsGit)) expect(mission.needsGit, where).toBe(true);
+    }
+  });
+
   it('gives 100 points per module', () => {
     for (const c of catalog.courses) {
       for (const m of c.modules) {
