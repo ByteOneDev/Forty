@@ -21,6 +21,7 @@ Automated tests never touch the real Mac: a **test mode** (`FORTY_GUARD_TEST_ROO
 
 - **Commits:** signed with the repo-local identity `Forty`. Never push, merge or publish without the user's explicit OK.
 - **The block is always on** (user's choice, 2026-11-29): once activated, it stays in `/etc/hosts` when Forty is closed, after a reboot and after an update. Only « Enlever le blocage » removes it, with the Mac password, and never during an exam.
+- **Websites only, not the API addresses** (user's choice, 2026-11-29): the list blocks the chat sites (`chatgpt.com`, `claude.ai`, …) but no `api.*` or `console.*` address, so tools like Claude Code keep working on this Mac. This narrows spec §10 (« et leurs adresses d'API »).
 - **Nothing but the helper runs as root.** The helper:
   - has fixed paths and a fixed `PATH=/usr/sbin:/usr/bin:/sbin:/bin`; it reads no environment variable;
   - reads the host list only from its root-owned copy, checks every line against the host-name pattern, and writes only `0.0.0.0 <host>` and `:: <host>` lines;
@@ -122,8 +123,9 @@ tests/packaged/packaged.spec.ts         + helper present, badge shown
   - `hostsListText(b: Blocklist): string` — every host, sorted, one per line, ending with `\n`.
 
 - [ ] **Step 1: Write the failing tests** in `tests/unit/blocklist.test.ts`:
-  - `the shipped list blocks the big AI services`: `loadBlocklist(resolve('content'))`; at least 10 services; the host set contains `chatgpt.com`, `chat.openai.com`, `api.openai.com`, `claude.ai`, `api.anthropic.com`, `gemini.google.com`, `copilot.microsoft.com`, `www.perplexity.ai`, `chat.mistral.ai`, `chat.deepseek.com`.
+  - `the shipped list blocks the big AI services`: `loadBlocklist(resolve('content'))`; at least 10 services; the host set contains `chatgpt.com`, `chat.openai.com`, `claude.ai`, `gemini.google.com`, `copilot.microsoft.com`, `www.perplexity.ai`, `chat.mistral.ai`, `chat.deepseek.com`.
   - `the shipped list keeps the useful sites open`: none of `google.com`, `www.google.com`, `github.com`, `api.github.com`, `objects.githubusercontent.com`, `apple.com`, `developer.apple.com`, `stackoverflow.com`, `man7.org`, `developer.mozilla.org`, `huggingface.co`, `bing.com`, `www.bing.com`, `microsoft.com` is in it (Forty's updates use `api.github.com`).
+  - `keeps the API addresses open` (user's choice): no host starts with `api.` or `console.`, and none of `api.anthropic.com`, `console.anthropic.com`, `platform.claude.com`, `statsig.anthropic.com`, `anthropic.com`, `api.openai.com`, `generativelanguage.googleapis.com`, `api.githubcopilot.com` is in it.
   - `refuses a broken list`: `parseBlocklist` throws for `null`, `{ services: [] }`, `{ services: [{ name: '', hosts: ['a.com'] }] }`, `{ services: [{ name: 'X', hosts: [] }] }`, hosts `'Chat.com'`, `'*.ai'`, `'evil.com 1.2.3.4'`, `'localhost'`, `'a..com'`, and the same host in two services.
   - `writes one sorted host per line`: `hostsListText({ services: [{ name: 'B', hosts: ['b.ai', 'a.ai'] }, { name: 'C', hosts: ['c.ai'] }] })` is `'a.ai\nb.ai\nc.ai\n'`.
 
@@ -135,20 +137,18 @@ tests/packaged/packaged.spec.ts         + helper present, badge shown
 
   ```json
   { "services": [
-    { "name": "ChatGPT", "hosts": ["chatgpt.com", "www.chatgpt.com", "chat.openai.com", "openai.com", "www.openai.com", "api.openai.com", "auth.openai.com", "cdn.oaistatic.com", "sora.com"] },
-    { "name": "Claude", "hosts": ["claude.ai", "www.claude.ai", "claude.com", "www.claude.com", "anthropic.com", "www.anthropic.com", "api.anthropic.com", "console.anthropic.com"] },
-    { "name": "Gemini", "hosts": ["gemini.google.com", "bard.google.com", "aistudio.google.com", "notebooklm.google.com", "generativelanguage.googleapis.com"] },
-    { "name": "Copilot", "hosts": ["copilot.microsoft.com", "copilot.cloud.microsoft", "api.githubcopilot.com", "copilot-proxy.githubusercontent.com"] },
-    { "name": "Perplexity", "hosts": ["perplexity.ai", "www.perplexity.ai", "api.perplexity.ai"] },
-    { "name": "Mistral (Le Chat)", "hosts": ["chat.mistral.ai", "console.mistral.ai", "api.mistral.ai"] },
-    { "name": "DeepSeek", "hosts": ["deepseek.com", "www.deepseek.com", "chat.deepseek.com", "api.deepseek.com"] },
-    { "name": "Grok", "hosts": ["grok.com", "www.grok.com", "x.ai", "api.x.ai"] },
+    { "name": "ChatGPT", "hosts": ["chatgpt.com", "www.chatgpt.com", "chat.openai.com", "auth.openai.com", "cdn.oaistatic.com", "sora.com"] },
+    { "name": "Claude", "hosts": ["claude.ai", "www.claude.ai"] },
+    { "name": "Gemini", "hosts": ["gemini.google.com", "bard.google.com", "aistudio.google.com", "notebooklm.google.com"] },
+    { "name": "Copilot", "hosts": ["copilot.microsoft.com", "copilot.cloud.microsoft"] },
+    { "name": "Perplexity", "hosts": ["perplexity.ai", "www.perplexity.ai"] },
+    { "name": "Mistral (Le Chat)", "hosts": ["chat.mistral.ai"] },
+    { "name": "DeepSeek", "hosts": ["chat.deepseek.com"] },
+    { "name": "Grok", "hosts": ["grok.com", "www.grok.com"] },
     { "name": "Meta AI", "hosts": ["meta.ai", "www.meta.ai"] },
     { "name": "Poe", "hosts": ["poe.com", "www.poe.com"] },
     { "name": "Phind", "hosts": ["phind.com", "www.phind.com"] },
-    { "name": "You.com", "hosts": ["you.com", "www.you.com"] },
-    { "name": "Cursor", "hosts": ["cursor.com", "www.cursor.com", "api2.cursor.sh"] },
-    { "name": "Windsurf", "hosts": ["windsurf.com", "codeium.com", "server.codeium.com"] }
+    { "name": "You.com", "hosts": ["you.com", "www.you.com"] }
   ] }
   ```
 
@@ -569,10 +569,10 @@ Rules:
 
 No automated test can prove that the real `pf` and `/etc/hosts` work: they need the Mac password. This task is a checklist **for the user**. The agent does not run these commands; it gives them, then records the answers.
 
-> ⚠️ While the block is on, Claude Code cannot reach `api.anthropic.com` on this Mac. Do this check at the end of a work session, and remove the block (Réglages › « Enlever le blocage ») to work with Claude again.
+> The list keeps the API addresses open, so Claude Code should keep working while the block is on. Step 2 checks it.
 
 - [ ] **Step 1:** `npm run dev`, click « Bloquer l'IA », then « Bloquer les sites d'IA », type the password. Expected: « 🛡 IA bloquée ».
-- [ ] **Step 2:** in Forty's terminal: `curl -sS -m 5 https://chatgpt.com -o /dev/null` → fails (`Couldn't connect` or similar); `curl -sS -m 5 https://example.com -o /dev/null` → works. In Safari and Chrome (after a restart), `chatgpt.com` does not open.
+- [ ] **Step 2:** in Forty's terminal: `curl -sS -m 5 https://chatgpt.com -o /dev/null` → fails (`Couldn't connect` or similar); `curl -sS -m 5 https://example.com -o /dev/null` → works. In Safari and Chrome (after a restart), `chatgpt.com` and `claude.ai` do not open. Claude Code still answers.
 - [ ] **Step 3:** « Essayer : couper internet 1 minute ». Expected: no password asked (the helper is installed); `curl -sS -m 5 https://example.com -o /dev/null` fails; after about 1 minute it works again, and the badge goes back to « 🛡 IA bloquée ».
 - [ ] **Step 4:** start the cut again, then quit Forty with Cmd+Q. Expected: internet is back within a few seconds.
 - [ ] **Step 5:** « Enlever le blocage » asks for the password and `chatgpt.com` opens again.
@@ -583,6 +583,7 @@ No automated test can prove that the real `pf` and `/etc/hosts` work: they need 
 ## Self-review notes
 
 - Spec §10 « sur tout le Mac, navigateurs et terminal »: `/etc/hosts` is read by the system resolver, so browsers and the terminal both obey it (Task 7 checks it for real). Known limit, accepted by the spec (« pas une prison »): a browser set to its own secure DNS for every name, or a VPN, can go around it.
+- §10 « et leurs adresses d'API »: left out on purpose, by the user's choice (Global Constraints).
 - §10 « liste … fichier de contenu, facile à compléter »: `content/blocklist.json` (Task 1). A changed list after an update asks for the password once (Task 4, « asks again when the list changed »).
 - §10 « badge 🛡 IA bloquée »: Task 6. « désactiver … avec le mot de passe, jamais pendant un examen »: Task 4 + helper exit 3.
 - §10 exam: `pf` anchor, deadline, crash, reboot (`/var/run` and `pf` rules do not survive a boot), next start, « Rétablir internet »: Tasks 2, 4, 6.
