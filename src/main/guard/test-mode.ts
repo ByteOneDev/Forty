@@ -1,0 +1,66 @@
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { GuardPaths } from './privileged';
+
+/**
+ * Test mode: the same root helper, with its paths moved into `root` and fake
+ * pfctl, dscacheutil and killall. Nothing touches the real Mac.
+ */
+export async function buildTestHelper(
+  root: string,
+  opts: { pfBroken?: boolean; source?: string } = {},
+): Promise<{ helper: string; paths: GuardPaths }> {
+  if (root.includes("'")) throw new Error(`test root must not contain a quote: ${root}`);
+  const paths: GuardPaths = {
+    hosts: join(root, 'etc', 'hosts'),
+    helper: join(root, 'helper', 'forty-guard'),
+    list: join(root, 'helper', 'forty-guard.hosts'),
+    sudoers: join(root, 'sudoers', 'forty-guard'),
+    state: join(root, 'run', 'forty-guard'),
+  };
+  for (const d of ['etc', 'helper', 'sudoers', 'bin', 'bundle']) await mkdir(join(root, d), { recursive: true });
+
+  let text = await readFile(opts.source ?? resolve('resources/guard/forty-guard.sh'), 'utf8');
+  const patch: [string, string][] = [
+    ['HOSTS=/etc/hosts', `HOSTS='${paths.hosts}'`],
+    ['LIST=/Library/PrivilegedHelperTools/forty-guard.hosts', `LIST='${paths.list}'`],
+    ['STATE=/var/run/forty-guard', `STATE='${paths.state}'`],
+    ['REQUIRE_ROOT=1', 'REQUIRE_ROOT=0'],
+    ['PATH=/usr/sbin:/usr/bin:/sbin:/bin', `PATH='${join(root, 'bin')}':/usr/sbin:/usr/bin:/sbin:/bin`],
+  ];
+  for (const [from, to] of patch) {
+    const lines = text.split('\n');
+    const hits = lines.filter((l) => l === from).length;
+    if (hits !== 1) throw new Error(`forty-guard.sh: expected the line "${from}" once, found it ${hits} times`);
+    text = lines.map((l) => (l === from ? to : l)).join('\n');
+  }
+  const helper = join(root, 'bundle', 'forty-guard');
+  await writeFile(helper, text);
+  await chmod(helper, 0o755);
+
+  const log = `echo "$(basename "$0") $*" >> '${join(root, 'calls.log')}'`;
+  const fakes: Record<string, string> = {
+    dscacheutil: '',
+    killall: '',
+    pfctl: `R='${root}'
+case "$1" in
+  -E) echo "pf enabled"; echo "Token : 4242" >&2; : > "$R/pf-enabled" ;;
+  -X) rm -f "$R/pf-enabled" ;;
+  -si) if [ -f "$R/pf-enabled" ]; then echo "Status: Enabled"; else echo "Status: Disabled"; fi ;;
+  -a)
+    case "$3" in
+      -f) ${opts.pfBroken ? ':' : 'cp "$4" "$R/pf-anchor"'} ;;
+      -F) rm -f "$R/pf-anchor" ;;
+      -sr) if [ -f "$R/pf-anchor" ]; then cat "$R/pf-anchor"; fi ;;
+    esac ;;
+esac`,
+  };
+  for (const [name, body] of Object.entries(fakes)) {
+    const file = join(root, 'bin', name);
+    await writeFile(file, `#!/bin/sh\n${log}\n${body}\nexit 0\n`);
+    await chmod(file, 0o755);
+  }
+  if (!existsSync(paths.hosts)) await writeFile(paths.hosts, '127.0.0.1\tlocalhost\n::1\tlocalhost\n');
+  return { helper, paths };
+}
