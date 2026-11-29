@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import * as nodePty from 'node-pty';
 import { IPC, type Settings } from '@shared/types';
-import { contentRoot, userDataDir, workspaceRoot } from './paths';
+import { contentRoot, guardResourcesDir, userDataDir, workspaceRoot } from './paths';
 import { loadSettings, saveSettings } from './settings-store';
 import { ensureWorkspace, readText, resolveInWorkspace, writeText } from './workspace';
 import { PtyManager, type SpawnFn } from './pty-manager';
@@ -14,6 +14,8 @@ import { UpdateService } from './update/service';
 import type { CatalogFull } from '@shared/course';
 import { loadCatalog } from './course/content';
 import { CourseService } from './course/service';
+import { createGuard } from './guard/setup';
+import type { GuardService } from './guard/service';
 
 const FEED_URL = 'https://api.github.com/repos/ByteOneDev/Forty/releases/latest';
 
@@ -79,7 +81,13 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
-function registerIpc(win: BrowserWindow, content: { catalog: CatalogFull } | { error: string }): void {
+type Loaded<T> = { value: T } | { error: string };
+
+function registerIpc(
+  win: BrowserWindow,
+  content: { catalog: CatalogFull } | { error: string },
+  guardLoad: Loaded<GuardService>,
+): void {
   const root = workspaceRoot();
   const ptys = new PtyManager(spawnPty, { shell: process.env.SHELL || '/bin/zsh', cwd: root });
 
@@ -137,7 +145,9 @@ function registerIpc(win: BrowserWindow, content: { catalog: CatalogFull } | { e
     open: (path) => shell.openPath(path),
     reveal: (path) => shell.showItemInFolder(path),
     notify: (info) => send(IPC.updateAvailable, info),
-    autoEnabled: async () => (await loadSettings(settingsFile())).autoUpdateCheck,
+    // Never during an exam: internet is cut anyway (spec §14.3).
+    autoEnabled: async () => (await loadSettings(settingsFile())).autoUpdateCheck
+      && !('value' in guardLoad && (await guardLoad.value.status()).examUntil),
   });
   handle(IPC.appVersion, () => __APP_VERSION__);
 
@@ -164,6 +174,16 @@ function registerIpc(win: BrowserWindow, content: { catalog: CatalogFull } | { e
   handle(IPC.courseVerify, (r) => withCourse((c) => c.verify(r)));
   handle(IPC.courseSubmit, (r) => withCourse((c) => c.submit(r)));
   handle(IPC.courseMoulinette, (r) => withCourse((c) => c.moulinette(r)));
+  // A broken blocklist must not break the rest of the app either.
+  const withGuard = <T>(fn: (g: GuardService) => T): T => {
+    if (!('value' in guardLoad)) throw new Error(guardLoad.error);
+    return fn(guardLoad.value);
+  };
+  handle(IPC.guardStatus, () => withGuard((g) => g.status()));
+  handle(IPC.guardEnable, () => withGuard((g) => g.enable()));
+  handle(IPC.guardDisable, () => withGuard((g) => g.disable()));
+  handle(IPC.guardExamStart, (seconds: unknown) => withGuard((g) => g.examStart(Number(seconds))));
+  handle(IPC.guardExamStop, () => withGuard((g) => g.examStop()));
   handle(IPC.updateCheck, () => updates.checkNow());
   handle(IPC.updateDownload, () => updates.downloadLatest());
   updates.start();
@@ -179,8 +199,22 @@ app.whenReady().then(async () => {
       return { error: e instanceof Error ? e.message : String(e) };
     },
   );
+  const guardLoad: Loaded<GuardService> = await createGuard({
+    env: process.env, hidden: HIDDEN, contentRoot: contentRoot(), resourcesDir: guardResourcesDir(),
+    userData: userDataDir(), pid: process.pid,
+  }).then(
+    (value) => ({ value }),
+    (e: unknown) => {
+      console.error('[forty] guard:', e);
+      return { error: e instanceof Error ? e.message : String(e) };
+    },
+  );
+  // An exam cut left by a crash: give internet back now.
+  if ('value' in guardLoad) {
+    void guardLoad.value.startup().catch((e: unknown) => console.error('[forty] guard startup:', e));
+  }
   const win = createWindow();
-  registerIpc(win, content);
+  registerIpc(win, content, guardLoad);
 });
 
 app.on('window-all-closed', () => app.quit());

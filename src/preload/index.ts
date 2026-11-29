@@ -32,6 +32,13 @@ const api: FortyApi = {
     submit: (r) => ipcRenderer.invoke(IPC.courseSubmit, r),
     moulinette: (r) => ipcRenderer.invoke(IPC.courseMoulinette, r),
   },
+  guard: {
+    status: () => ipcRenderer.invoke(IPC.guardStatus),
+    enable: () => ipcRenderer.invoke(IPC.guardEnable),
+    disable: () => ipcRenderer.invoke(IPC.guardDisable),
+    examStart: (seconds) => ipcRenderer.invoke(IPC.guardExamStart, seconds),
+    examStop: () => ipcRenderer.invoke(IPC.guardExamStop),
+  },
   pty: {
     spawn: (cwd) => ipcRenderer.invoke(IPC.ptySpawn, cwd),
     write: (id, d) => ipcRenderer.send(IPC.ptyWrite, id, d),

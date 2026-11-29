@@ -11,6 +11,9 @@ files:
 extraResources:
   - from: content
     to: content
+  # The root helper of the AI block (installed by Forty with the Mac password).
+  - from: resources/guard
+    to: guard
 asarUnpack:
   - "**/node_modules/node-pty/**"
 mac:

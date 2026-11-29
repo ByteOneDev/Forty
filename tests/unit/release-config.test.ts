@@ -16,6 +16,11 @@ describe('packaging and release config', () => {
     expect(read('electron-builder.yml')).toMatch(/extraResources:[\s\S]*from: content/);
   });
 
+  it('bundles the guard helper with the app', () => {
+    expect(read('electron-builder.yml')).toMatch(/extraResources:[\s\S]*from: resources\/guard[\s\S]*to: guard/);
+    expect(read('resources/guard/forty-guard.sh').startsWith('#!/bin/sh\n')).toBe(true);
+  });
+
   it('publishes DMGs with checksums and notes on v* tags', () => {
     const wf = read('.github/workflows/release.yml');
     expect(wf).toContain("tags: ['v[0-9]+.[0-9]+.[0-9]+']");

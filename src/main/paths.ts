@@ -16,6 +16,12 @@ export function contentRoot(): string {
   return fileURLToPath(new URL('../../content', import.meta.url));
 }
 
+/** The guard helper shipped with Forty: the app's Resources when packaged, the repo otherwise. */
+export function guardResourcesDir(): string {
+  if (app.isPackaged) return join(process.resourcesPath, 'guard');
+  return fileURLToPath(new URL('../../resources/guard', import.meta.url));
+}
+
 /** Folder for app data (settings…): FORTY_USER_DATA (tests) or Electron's userData. */
 export function userDataDir(): string {
   return process.env.FORTY_USER_DATA ?? app.getPath('userData');

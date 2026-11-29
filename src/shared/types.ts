@@ -23,6 +23,7 @@ export interface Settings {
   moulinetteCooldownMin: number;
 }
 
+import type { GuardOutcome, GuardStatus } from './guard';
 import type {
   Catalog, CheckReport, MissionRef, ModuleRef, MoulinetteOutcome, Progress, SubmitResult,
 } from './course';
@@ -54,6 +55,15 @@ export interface FortyApi {
     verify(r: MissionRef): Promise<CheckReport>;
     submit(r: ModuleRef): Promise<SubmitResult>;
     moulinette(r: ModuleRef): Promise<MoulinetteOutcome>;
+  };
+  guard: {
+    /** rejects with the error message if the guard is unavailable (broken blocklist) */
+    status(): Promise<GuardStatus>;
+    enable(): Promise<GuardOutcome>;
+    disable(): Promise<GuardOutcome>;
+    /** cut internet for 10–28800 seconds */
+    examStart(seconds: number): Promise<GuardOutcome>;
+    examStop(): Promise<GuardOutcome>;
   };
   pty: {
     /** cwd: folder relative to ~/Forty (default: ~/Forty) */
@@ -89,6 +99,11 @@ export const IPC = {
   courseVerify: 'course:verify',
   courseSubmit: 'course:submit',
   courseMoulinette: 'course:moulinette',
+  guardStatus: 'guard:status',
+  guardEnable: 'guard:enable',
+  guardDisable: 'guard:disable',
+  guardExamStart: 'guard:examStart',
+  guardExamStop: 'guard:examStop',
 } as const;
 
 export type Arch = 'arm64' | 'x64';
