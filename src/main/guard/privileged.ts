@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { dirname } from 'node:path';
+import { HOST_RE } from './blocklist';
 
 /** Where the guard lives on the Mac (or in a temp folder, in test mode). */
 export interface GuardPaths {
@@ -29,8 +30,11 @@ export class CancelledError extends Error {}
 export class GuardError extends Error {}
 
 export interface AdminJob {
-  /** copy this helper and list into place and write the sudoers rule first */
-  install?: { helper: string; list: string; user: string };
+  /**
+   * Install first: the helper (read once by root, checked against its SHA-256),
+   * the host list (written by root itself) and the sudoers rule.
+   */
+  install?: { helper: string; helperSha256: string; hosts: string[]; user: string };
   /** then run the installed helper with these arguments (none = install only) */
   args: string[];
 }
@@ -67,17 +71,26 @@ export function adminShell(job: AdminJob, paths: GuardPaths): string {
   const q = shQuote;
   const lines = ['set -e'];
   if (job.install) {
-    const { helper, list, user } = job.install;
+    const { helper, helperSha256, hosts, user } = job.install;
+    if (!/^[0-9a-f]{64}$/.test(helperSha256)) throw new Error('empreinte du helper invalide');
+    if (!hosts.length || hosts.some((h) => !HOST_RE.test(h))) throw new Error('liste de sites invalide');
+    // Root never installs a user-writable file as it is: the helper is read once into a
+    // root-only temp file and checked; the list is written by root from checked names.
     lines.push(
       `/usr/bin/install -d -o root -g wheel -m 755 ${q(dirname(paths.helper))}`,
-      `/usr/bin/install -o root -g wheel -m 755 ${q(helper)} ${q(paths.helper)}`,
-      `/usr/bin/install -o root -g wheel -m 644 ${q(list)} ${q(paths.list)}`,
-      'tmp=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
-      `printf '%s\\n' ${q(sudoersRule(user, paths.helper))} > "$tmp"`,
-      '/usr/sbin/visudo -cf "$tmp" >/dev/null',
+      'h=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
+      'l=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
+      's=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
+      `trap '/bin/rm -f "$h" "$l" "$s"' EXIT`,
+      `/bin/cat ${q(helper)} > "$h"`,
+      `[ "$(/usr/bin/shasum -a 256 "$h" | /usr/bin/cut -d ' ' -f 1)" = ${q(helperSha256)} ] || { echo "Le fichier de Forty a changé pendant l'installation." >&2; exit 7; }`,
+      `/usr/bin/install -o root -g wheel -m 755 "$h" ${q(paths.helper)}`,
+      `printf '%s\\n' ${hosts.map(q).join(' ')} > "$l"`,
+      `/usr/bin/install -o root -g wheel -m 644 "$l" ${q(paths.list)}`,
+      `printf '%s\\n' ${q(sudoersRule(user, paths.helper))} > "$s"`,
+      '/usr/sbin/visudo -cf "$s" >/dev/null',
       `/usr/bin/install -d -o root -g wheel -m 755 ${q(dirname(paths.sudoers))}`,
-      `/usr/bin/install -o root -g wheel -m 440 "$tmp" ${q(paths.sudoers)}`,
-      '/bin/rm -f "$tmp"',
+      `/usr/bin/install -o root -g wheel -m 440 "$s" ${q(paths.sudoers)}`,
     );
   }
   if (job.args.length) lines.push([paths.helper, ...job.args].map(q).join(' '));

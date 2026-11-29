@@ -28,7 +28,6 @@ export async function createGuard(opts: {
     priv: system.priv,
     bundledHelper: system.bundledHelper,
     blocklist,
-    stageDir: join(opts.userData, 'guard'),
     user: checkUser(userInfo().username),
     pid: opts.pid,
     now: () => Date.now(),

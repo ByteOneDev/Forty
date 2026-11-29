@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Blocklist, GuardOutcome, GuardStatus } from '@shared/guard';
 import { hostsListText } from './blocklist';
@@ -12,8 +13,6 @@ export interface GuardDeps {
   /** the helper shipped with this Forty */
   bundledHelper: string;
   blocklist: Blocklist;
-  /** folder for the list file given to the installer (userData/guard) */
-  stageDir: string;
   user: string;
   /** Forty's main process id, watched during an exam */
   pid: number;
@@ -107,11 +106,10 @@ export class GuardService {
     return next;
   }
 
+  /** What root installs: the helper with the hash it must have, and the host names themselves. */
   private async installJob(): Promise<NonNullable<AdminJob['install']>> {
-    await mkdir(this.deps.stageDir, { recursive: true });
-    const list = join(this.deps.stageDir, 'forty-guard.hosts');
-    await writeFile(list, this.listText);
-    return { helper: this.deps.bundledHelper, list, user: this.deps.user };
+    const helperSha256 = createHash('sha256').update(await readFile(this.deps.bundledHelper)).digest('hex');
+    return { helper: this.deps.bundledHelper, helperSha256, hosts: this.listText.trimEnd().split('\n'), user: this.deps.user };
   }
 
   /** sudo -n when the helper is installed; otherwise (or if sudo says no) the password dialog. */

@@ -25,7 +25,7 @@ async function setup(blocklist: Blocklist = LIST, root = tmp(), wrap: (p: Privil
   const g: TestGuard = await makeTestGuard(root);
   const priv = spy(wrap(g.priv));
   const svc = new GuardService({
-    paths: g.paths, priv, bundledHelper: g.bundledHelper, blocklist, stageDir: join(root, 'stage'),
+    paths: g.paths, priv, bundledHelper: g.bundledHelper, blocklist,
     user: 'm', pid: process.pid, now: Date.now,
   });
   return { g, priv, svc, root };
@@ -43,7 +43,8 @@ describe('GuardService', () => {
     expect(r.ok).toBe(true);
     expect(r.message).toBe("C'est fait : les sites d'IA sont bloqués ✓ Redémarre ton navigateur pour que ça marche partout.");
     expect(priv.admins).toHaveLength(1);
-    expect(priv.admins[0].install).toBeDefined();
+    expect(priv.admins[0].install).toMatchObject({ hosts: ['a.ai', 'b.ai'], user: 'm' });
+    expect(priv.admins[0].install!.helperSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(priv.admins[0].args).toEqual(['block']);
     expect(r.status).toMatchObject({ helper: 'ready', aiBlock: 'on' });
     const again = await svc.enable();

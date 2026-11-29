@@ -1,8 +1,9 @@
-import { chmod, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import {
-  CancelledError, GuardError, NeedsPasswordError, runTool, sudoError, sudoersRule,
+  CancelledError, GuardError, NeedsPasswordError, adminShell, runTool, sudoError, sudoersRule,
   type GuardPaths, type Privileged,
 } from './privileged';
 
@@ -111,9 +112,15 @@ export async function makeTestGuard(
     async runAsAdmin(job) {
       if (existsSync(join(root, 'cancel'))) throw new CancelledError('annulé');
       if (job.install) {
-        await copyFile(job.install.helper, paths.helper);
+        // Same checks as the real install script.
+        const helperBytes = await readFile(job.install.helper);
+        if (createHash('sha256').update(helperBytes).digest('hex') !== job.install.helperSha256) {
+          throw new GuardError("Le fichier de Forty a changé pendant l'installation.");
+        }
+        adminShell(job, paths);
+        await writeFile(paths.helper, helperBytes);
         await chmod(paths.helper, 0o755);
-        await copyFile(job.install.list, paths.list);
+        await writeFile(paths.list, job.install.hosts.map((h) => `${h}\n`).join(''));
         await chmod(paths.list, 0o644);
         await writeFile(paths.sudoers, `${sudoersRule(job.install.user, paths.helper)}\n`);
       }
