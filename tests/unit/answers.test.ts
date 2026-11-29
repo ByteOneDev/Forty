@@ -95,7 +95,7 @@ describe('module round trip (real Git and Moulinette)', () => {
         const result = await gradeModule(mod, mod.title, pushed, new Date('2026-01-01T00:00:00Z'));
         expect(result.raw).toContain('Note finale : 100/100');
         expect(result.grade).toBe(100);
-      });
+      }, 60_000);
     }
   }
 });
