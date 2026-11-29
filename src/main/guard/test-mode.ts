@@ -6,13 +6,26 @@ import {
   type GuardPaths, type Privileged,
 } from './privileged';
 
+export interface TestOptions {
+  /** pfctl does not load the anchor rules */
+  pfBroken?: boolean;
+  /** the main pf ruleset does not reference com.apple/* (another tool loaded its own) */
+  mainNoAnchor?: boolean;
+  /** `pfctl -E` takes 3 seconds */
+  slowPfEnable?: boolean;
+  /** a nohup that cannot detach, like macOS outside a console session */
+  nohupBroken?: boolean;
+  /** the helper source; default resources/guard/forty-guard.sh from the current folder */
+  source?: string;
+}
+
 /**
  * Test mode: the same root helper, with its paths moved into `root` and fake
  * pfctl, dscacheutil and killall. Nothing touches the real Mac.
  */
 export async function buildTestHelper(
   root: string,
-  opts: { pfBroken?: boolean; source?: string } = {},
+  opts: TestOptions = {},
 ): Promise<{ helper: string; paths: GuardPaths }> {
   if (root.includes("'")) throw new Error(`test root must not contain a quote: ${root}`);
   const paths: GuardPaths = {
@@ -48,8 +61,9 @@ export async function buildTestHelper(
     killall: '',
     pfctl: `R='${root}'
 case "$1" in
-  -E) echo "pf enabled"; echo "Token : 4242" >&2; : > "$R/pf-enabled" ;;
+  -E) ${opts.slowPfEnable ? 'sleep 3; ' : ''}echo "pf enabled"; echo "Token : 4242" >&2; : > "$R/pf-enabled" ;;
   -X) rm -f "$R/pf-enabled" ;;
+  -sr) ${opts.mainNoAnchor ? ':' : `echo 'scrub-anchor "com.apple/*" all fragment reassemble'; echo 'anchor "com.apple/*" all'`} ;;
   -si) if [ -f "$R/pf-enabled" ]; then echo "Status: Enabled"; else echo "Status: Disabled"; fi ;;
   -a)
     case "$3" in
@@ -59,6 +73,7 @@ case "$1" in
     esac ;;
 esac`,
   };
+  if (opts.nohupBroken) fakes.nohup = 'echo "nohup: can\'t detach from console: No such process" >&2\nexit 127';
   for (const [name, body] of Object.entries(fakes)) {
     const file = join(root, 'bin', name);
     await writeFile(file, `#!/bin/sh\n${log}\n${body}\nexit 0\n`);
@@ -84,7 +99,7 @@ export interface TestGuard {
  */
 export async function makeTestGuard(
   root: string,
-  opts: { pfBroken?: boolean; source?: string } = {},
+  opts: TestOptions = {},
 ): Promise<TestGuard> {
   const { helper: bundledHelper, paths } = await buildTestHelper(root, opts);
   const exec = (args: string[]) => runTool('/bin/sh', [paths.helper, ...args], sudoError, 30_000);

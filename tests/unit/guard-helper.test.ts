@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { HOST_RE, hostsListText } from '../../src/main/guard/blocklist';
 import { BLOCK_BEGIN, BLOCK_END, blockState, readBlock } from '../../src/main/guard/hosts';
 import type { GuardPaths } from '../../src/main/guard/privileged';
-import { buildTestHelper } from '../../src/main/guard/test-mode';
+import { buildTestHelper, type TestOptions } from '../../src/main/guard/test-mode';
 
 const LIST = { services: [{ name: 'A', hosts: ['a.ai'] }, { name: 'B', hosts: ['b.ai'] }] };
 const ORIGINAL = '127.0.0.1\tlocalhost\n::1\tlocalhost\n';
@@ -34,7 +34,7 @@ async function waitFor(cond: () => boolean, ms: number): Promise<boolean> {
   return cond();
 }
 
-async function setup(opts?: { pfBroken?: boolean }) {
+async function setup(opts?: TestOptions) {
   root = mkdtempSync(join(tmpdir(), 'forty-guard-'));
   ({ helper, paths } = await buildTestHelper(root, opts));
   spawnSync('/bin/mkdir', ['-p', join(root, 'helper')]);
@@ -181,6 +181,49 @@ describe('forty-guard exam', () => {
     expect(existsSync(until())).toBe(false);
     expect(existsSync(join(paths.state, 'token'))).toBe(false);
     expect(existsSync(join(root, 'pf-enabled'))).toBe(false);
+  });
+});
+
+describe('forty-guard exam, hostile cases', () => {
+  const nothingCut = () => !existsSync(until()) && !existsSync(join(root, 'pf-anchor')) && !existsSync(join(root, 'pf-enabled'));
+
+  it('refuses numbers with leading zeros before touching pf', () => {
+    const pid = String(process.pid);
+    for (const args of [['00099', pid], ['010', pid], ['60', `0${pid}`]]) {
+      const r = sh(helper, 'exam-start', ...args);
+      expect(r.code, JSON.stringify(args)).toBe(2);
+      expect(nothingCut()).toBe(true);
+    }
+  });
+
+  it('gives internet back even when nohup cannot detach', async () => {
+    await setup({ nohupBroken: true });
+    expect(sh(helper, 'exam-start', '10', String(process.pid)).code).toBe(0);
+    expect(cutOn()).toBe(true);
+    expect(await waitFor(() => !cutOn(), 15_000)).toBe(true);
+  }, 20_000);
+
+  it('the watchdog says it is running before exam-start returns', () => {
+    expect(sh(helper, 'exam-start', '60', String(process.pid)).code).toBe(0);
+    expect(readFileSync(join(paths.state, 'watchdog'), 'utf8').trim()).toBe(readFileSync(until(), 'utf8').trim());
+    expect(sh(helper, 'exam-stop').code).toBe(0);
+    expect(existsSync(join(paths.state, 'watchdog'))).toBe(false);
+  });
+
+  it('a killed exam-start leaves internet on', async () => {
+    await setup({ slowPfEnable: true });
+    const child = spawn('/bin/sh', [helper, 'exam-start', '60', String(process.pid)]);
+    await waitFor(() => calls().includes('pfctl -E'), 3_000);
+    child.kill('SIGTERM');
+    await new Promise((r) => child.on('exit', r));
+    expect(await waitFor(nothingCut, 6_000)).toBe(true);
+  }, 15_000);
+
+  it('refuses to say "cut" when pf never reads our anchor', async () => {
+    await setup({ mainNoAnchor: true });
+    const r = sh(helper, 'exam-start', '60', String(process.pid));
+    expect(r.code).toBe(5);
+    expect(nothingCut()).toBe(true);
   });
 });
 
