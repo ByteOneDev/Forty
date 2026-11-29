@@ -88,6 +88,7 @@ async function loadMission(root: string, dir: string, id: string, points: number
     check(j.given && typeof j.given === 'object' && !Array.isArray(j.given) && Object.values(j.given).every(isStr), file, 'given invalide');
     for (const n of Object.keys(j.given)) checkName(n, file);
   }
+  check(j.needsGit === undefined || typeof j.needsGit === 'boolean', file, 'needsGit doit être true ou false');
   const tests = j.tests as MissionTest[];
   const texts: string[] = [j.idea, ...lines.map((l: any) => l.explain), ...j.steps, ...j.hints];
   for (const t of tests) {
@@ -123,7 +124,8 @@ async function loadMission(root: string, dir: string, id: string, points: number
     id, points, title: j.title, idea: j.idea,
     example: { language: j.example.language, lines: lines as MissionFull['example']['lines'] },
     steps: j.steps, hints: j.hints as [string, string, string], rendu: j.rendu, editorFile: j.editorFile,
-    ...(j.given ? { given: j.given as Record<string, string> } : {}), tests,
+    ...(j.given ? { given: j.given as Record<string, string> } : {}),
+    ...(j.needsGit !== undefined ? { needsGit: j.needsGit as boolean } : {}), tests,
   };
 }
 

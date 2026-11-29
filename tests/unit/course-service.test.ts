@@ -27,12 +27,12 @@ afterEach(() => {
   else process.env.GIT_CONFIG_GLOBAL = savedGit;
 });
 
-function setup(git = true) {
+function setup(git = true, cat: CatalogFull = catalog) {
   const root = tmp();
   const data = tmp();
   let now = T0;
   const svc = new CourseService({
-    catalog, root, vogsphere: join(data, 'vogsphere'), progressFile: join(data, 'progress.json'),
+    catalog: cat, root, vogsphere: join(data, 'vogsphere'), progressFile: join(data, 'progress.json'),
     now: () => now, cooldownMin: async () => 15,
     git: { installed: async () => git },
   });
@@ -78,6 +78,71 @@ describe('CourseService', () => {
     expect((await svc.verify(EX00)).ok).toBe(true);
     expect((await svc.progress()).missions['demo/demo00/ex00'].done).toBe(true);
     expect(await svc.open(EX01)).toEqual({ dir: 'demo/demo00/ex01' });
+  });
+
+  it('fails Vérifier when the mission folder holds a file not in the rendu', async () => {
+    const { svc, root } = setup();
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    writeFileSync(join(root, 'demo/demo00/ex00/mot'), 'Salut\n');
+    const r = await svc.verify(EX00);
+    expect(r.ok).toBe(false);
+    expect(r.items).toContainEqual({
+      name: 'Rien en trop dans le dossier', ok: false,
+      message: "Il y a un fichier en trop dans `ex00` : `mot`. La Moulinette refuse les fichiers en trop. Efface-le avec `rm`.",
+    });
+    expect((await svc.progress()).missions['demo/demo00/ex00']?.done ?? false).toBe(false);
+  });
+
+  it('says rm -r for an extra folder', async () => {
+    const { svc, root } = setup();
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    mkdirSync(join(root, 'demo/demo00/ex00/vieux'));
+    const r = await svc.verify(EX00);
+    expect(r.ok).toBe(false);
+    expect(r.items.at(-1)?.message).toBe(
+      "Il y a un dossier en trop dans `ex00` : `vieux`. La Moulinette refuse les fichiers en trop. Efface-le avec `rm -r`.");
+  });
+
+  it('ignores .DS_Store, like the hand-in does', async () => {
+    const { svc, root } = setup();
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    writeFileSync(join(root, 'demo/demo00/ex00/.DS_Store'), 'x');
+    const r = await svc.verify(EX00);
+    expect(r).toEqual({ ok: true, items: [{ name: 'z contient Z', ok: true }] });
+  });
+
+  it('does not report a wrongly cased rendu file a second time as extra', async () => {
+    const { svc, root } = setup();
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/Z'), 'Z\n');
+    const r = await svc.verify(EX00);
+    expect(r.ok).toBe(false);
+    expect(r.items.map((i) => i.name)).not.toContain('Rien en trop dans le dossier');
+  });
+
+  it('says Git is missing, without running the tests, for a mission that needs Git', async () => {
+    const cat: CatalogFull = structuredClone(catalog);
+    cat.courses[0].modules[0].missions[0].needsGit = true;
+    const { svc, root } = setup(false, cat);
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    expect(await svc.verify(EX00)).toEqual({
+      ok: false,
+      items: [{ name: 'Git', ok: false, message: "Git n'est pas encore installé sur ton Mac. Dans le terminal, tape : xcode-select --install" }],
+    });
+    expect((await svc.progress()).missions['demo/demo00/ex00']?.done ?? false).toBe(false);
+  });
+
+  it('runs the tests of a mission that needs Git when Git is there', async () => {
+    const cat: CatalogFull = structuredClone(catalog);
+    cat.courses[0].modules[0].missions[0].needsGit = true;
+    const { svc, root } = setup(true, cat);
+    await svc.open(EX00);
+    writeFileSync(join(root, 'demo/demo00/ex00/z'), 'Z\n');
+    expect((await svc.verify(EX00)).ok).toBe(true);
   });
 
   it('reveals at most 3 hints', async () => {

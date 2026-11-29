@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type {
-  Catalog, CatalogFull, CheckReport, CourseFull, MissionFull, MissionRef, ModuleFull, ModuleRef,
+  Catalog, CatalogFull, CheckItem, CheckReport, CourseFull, MissionFull, MissionRef, ModuleFull, ModuleRef,
   MoulinetteOutcome, Progress, SubmitResult,
 } from '@shared/course';
 import { missionKey, moduleKey } from '@shared/course';
@@ -30,6 +30,30 @@ const NO_GIT = "Git n'est pas encore installé sur ton Mac. Dans le terminal, ta
 const LOCKED = "C'est encore fermé.";
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/** Never handed in (the module `.gitignore`), so never « en trop ». */
+const IGNORED = new Set(['.DS_Store']);
+
+/**
+ * The Moulinette refuses any name that is not in the rendu: « Vérifier » says it first.
+ * A missing or wrongly cased rendu file is already reported by the tests.
+ */
+async function extraItems(m: MissionFull, dir: string): Promise<CheckItem[]> {
+  const names = await readdir(dir).catch(() => [] as string[]);
+  const items: CheckItem[] = [];
+  for (const name of names.sort()) {
+    if (IGNORED.has(name) || m.rendu.includes(name)) continue;
+    if (m.rendu.some((r) => r.toLowerCase() === name.toLowerCase() && !names.includes(r))) continue;
+    const isDir = await stat(join(dir, name)).then((s) => s.isDirectory(), () => false);
+    items.push({
+      name: 'Rien en trop dans le dossier', ok: false,
+      message: isDir
+        ? `Il y a un dossier en trop dans \`${m.id}\` : \`${name}\`. La Moulinette refuse les fichiers en trop. Efface-le avec \`rm -r\`.`
+        : `Il y a un fichier en trop dans \`${m.id}\` : \`${name}\`. La Moulinette refuse les fichiers en trop. Efface-le avec \`rm\`.`,
+    });
+  }
+  return items;
+}
 
 export class CourseService {
   private queue: Promise<unknown> = Promise.resolve();
@@ -146,7 +170,13 @@ export class CourseService {
   async verify(r: MissionRef): Promise<CheckReport> {
     const m = this.mission(r);
     await this.assertMissionOpen(r);
-    const report = await runChecks(m.tests, join(this.deps.root, r.course, r.module, r.mission));
+    if (m.needsGit && !(await this.git.installed())) {
+      return { ok: false, items: [{ name: 'Git', ok: false, message: NO_GIT }] };
+    }
+    const dir = join(this.deps.root, r.course, r.module, r.mission);
+    const checks = await runChecks(m.tests, dir);
+    const extra = await extraItems(m, dir);
+    const report: CheckReport = { ok: checks.ok && extra.length === 0, items: [...checks.items, ...extra] };
     if (report.ok) {
       await this.mutate((p) => {
         const k = missionKey(r);

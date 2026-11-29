@@ -30,6 +30,8 @@ export interface MissionInfo {
   editorFile: string | null;
   /** file name → content, written to ~/Forty/<course>/<module>/fournis/<mission>/ */
   given?: Record<string, string>;
+  /** the checks call `git`: without Git, « Vérifier » says how to install it instead of running them */
+  needsGit?: boolean;
 }
 export interface ModuleInfo { id: string; title: string; missions: MissionInfo[] }
 export interface CourseInfo {

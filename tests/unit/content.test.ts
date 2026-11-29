@@ -56,6 +56,7 @@ describe('loadCatalog', () => {
     ['[[constructor]] in a step', EX00, (j) => { j.steps[1] = 'Un [[constructor]] ici.'; }],
     ['two missions with the same id', 'demo/demo00/module.json', (j) => { j.missions[1].id = 'ex00'; }],
     ['a bad given name', EX00, (j) => { j.given = { '../x': 'y' }; }],
+    ['a needsGit that is not a boolean', EX00, (j) => { j.needsGit = 'yes'; }],
     ['a bad mission id', 'demo/demo00/module.json', (j) => { j.missions[0].id = 'Ex00'; }],
   ];
   for (const [what, file, change] of broken) {
@@ -66,6 +67,13 @@ describe('loadCatalog', () => {
       expect(err.message).toContain(file.split('/').slice(0, -1).join('/') || file);
     });
   }
+
+  it('keeps needsGit when it is a boolean', async () => {
+    const c = await loadCatalog(brokenCopy(EX00, (j) => { j.needsGit = true; }));
+    expect(c.courses[0].modules[0].missions[0].needsGit).toBe(true);
+    expect(toPublic(c).courses[0].modules[0].missions[0].needsGit).toBe(true);
+    expect((await loadCatalog(FIXTURE)).courses[0].modules[0].missions[0]).not.toHaveProperty('needsGit');
+  });
 
   it('refuses a file that is not JSON', async () => {
     const dir = brokenCopy(EX00, () => {});
