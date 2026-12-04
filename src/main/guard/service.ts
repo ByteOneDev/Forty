@@ -108,8 +108,13 @@ export class GuardService {
 
   /** What root installs: the helper with the hash it must have, and the host names themselves. */
   private async installJob(): Promise<NonNullable<AdminJob['install']>> {
-    const helperSha256 = createHash('sha256').update(await readFile(this.deps.bundledHelper)).digest('hex');
-    return { helper: this.deps.bundledHelper, helperSha256, hosts: this.listText.trimEnd().split('\n'), user: this.deps.user };
+    const bytes = await readFile(this.deps.bundledHelper);
+    return {
+      helperBase64: bytes.toString('base64'),
+      helperSha256: createHash('sha256').update(bytes).digest('hex'),
+      hosts: this.listText.trimEnd().split('\n'),
+      user: this.deps.user,
+    };
   }
 
   /** sudo -n when the helper is installed; otherwise (or if sudo says no) the password dialog. */

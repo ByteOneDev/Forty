@@ -48,17 +48,36 @@ describe('sudoers', () => {
 });
 
 describe('adminShell', () => {
-  const JOB = { helper: "/U/it's/Forty.app/forty-guard.sh", helperSha256: 'ab'.repeat(32), hosts: ['a.ai', 'b.ai'], user: 'm' };
+  const HELPER = "#!/bin/sh\necho 'it works'\n";
+  const b64 = (t: string) => Buffer.from(t).toString('base64');
+  const sha = (t: string) => createHash('sha256').update(t).digest('hex');
+  const JOB = { helperBase64: b64(HELPER), helperSha256: sha(HELPER), hosts: ['a.ai', 'b.ai'], user: 'm' };
+
+  /** Runs the part of the install script that rebuilds and checks the helper, as the current user. */
+  function runHelperPart(job: typeof JOB): { code: number; helper: string } {
+    const dir = tmp();
+    const lines = adminShell({ install: job, args: [] }, SYSTEM_PATHS).split('\n');
+    const part = lines.slice(0, lines.findIndex((l) => l.includes('shasum')) + 1)
+      .filter((l) => !l.startsWith('/usr/bin/install') && !l.startsWith('trap'))
+      .map((l) => l.replace('/private/tmp/', `${dir}/`));
+    part.push(`cp "$h" '${dir}/out'`);
+    try {
+      execFileSync('/bin/sh', ['-c', part.join('\n')], { stdio: 'pipe' });
+      return { code: 0, helper: readFileSync(join(dir, 'out'), 'utf8') };
+    } catch (e) {
+      return { code: (e as { status: number }).status, helper: '' };
+    }
+  }
 
   it('installs in a safe order', () => {
     const text = adminShell({ install: JOB, args: ['block'] }, SYSTEM_PATHS);
     const lines = text.split('\n');
     expect(lines[0]).toBe('set -e');
     const at = (needle: string) => lines.findIndex((l) => l.includes(needle));
-    // The helper is read once into a root-only temp file, checked, then installed from there.
-    expect(at(`/bin/cat '/U/it'\\''s/Forty.app/forty-guard.sh' > "$h"`)).toBeGreaterThan(0);
-    expect(at('/usr/bin/shasum -a 256 "$h"')).toBeGreaterThan(at('/bin/cat'));
-    expect(text).toContain(`'${'ab'.repeat(32)}'`);
+    // The helper travels inside the script, is rebuilt in a root-only temp file and checked.
+    expect(at(`/usr/bin/printf '%s' '${JOB.helperBase64}' | /usr/bin/base64 -D > "$h"`)).toBeGreaterThan(0);
+    expect(at('/usr/bin/shasum -a 256 "$h"')).toBeGreaterThan(at('base64 -D'));
+    expect(text).toContain(`'${JOB.helperSha256}'`);
     expect(at(`/usr/bin/install -o root -g wheel -m 755 "$h" '/Library/PrivilegedHelperTools/forty-guard'`)).toBeGreaterThan(at('shasum'));
     // The list is written by root itself, from checked host names.
     expect(lines).toContain(`printf '%s\\n' 'a.ai' 'b.ai' > "$l"`);
@@ -69,33 +88,26 @@ describe('adminShell', () => {
     expect(lines.at(-1)).toBe("'/Library/PrivilegedHelperTools/forty-guard' 'block'");
   });
 
-  it('never gives root a user-writable file to copy as it is', () => {
+  it('root reads no file from the user folders (macOS protects the Desktop even from root)', () => {
     const text = adminShell({ install: JOB, args: ['block'] }, SYSTEM_PATHS);
-    const userPaths = text.split('\n').filter((l) => l.includes('/U/'));
-    expect(userPaths).toEqual([`/bin/cat '/U/it'\\''s/Forty.app/forty-guard.sh' > "$h"`]);
+    expect(text).not.toMatch(/\/Users\/|\/bin\/cat /);
   });
 
-  it('refuses host names that are not host names', () => {
+  it('rebuilds the exact helper from the script', () => {
+    expect(runHelperPart(JOB)).toEqual({ code: 0, helper: HELPER });
+  });
+
+  it('the install script really stops when the helper does not match its hash', () => {
+    expect(runHelperPart({ ...JOB, helperSha256: sha('something else') }).code).not.toBe(0);
+  });
+
+  it('refuses bad inputs', () => {
     for (const bad of ["a.ai' ; rm -rf / ; '", 'A.AI', '*.ai', 'x']) {
       expect(() => adminShell({ install: { ...JOB, hosts: [bad] }, args: [] }, SYSTEM_PATHS), bad).toThrow();
     }
     expect(() => adminShell({ install: { ...JOB, helperSha256: 'nothex' }, args: [] }, SYSTEM_PATHS)).toThrow();
-  });
-
-  it('the install script really stops when the helper changed', () => {
-    const dir = tmp();
-    const helperFile = join(dir, 'h.sh');
-    writeFileSync(helperFile, 'echo hi\n');
-    // Run only the "copy and check" part, as the current user, against a wrong hash.
-    const text = adminShell({ install: { ...JOB, helper: helperFile }, args: [] }, SYSTEM_PATHS);
-    const lines = text.split('\n');
-    const upToCheck = lines.slice(0, lines.findIndex((l) => l.includes('shasum')) + 1)
-      .filter((l) => !l.startsWith('/usr/bin/install'))
-      .map((l) => l.replace('/private/tmp/', `${dir}/`));
-    const r = (() => {
-      try { execFileSync('/bin/sh', ['-c', upToCheck.join('\n')], { stdio: 'pipe' }); return 0; } catch (e) { return (e as { status: number }).status; }
-    })();
-    expect(r).not.toBe(0);
+    expect(() => adminShell({ install: { ...JOB, helperBase64: "abc'; id; '" }, args: [] }, SYSTEM_PATHS)).toThrow();
+    expect(() => adminShell({ install: { ...JOB, helperBase64: '' }, args: [] }, SYSTEM_PATHS)).toThrow();
   });
 
   it('only runs the helper when there is nothing to install', () => {
@@ -123,7 +135,7 @@ describe('error mapping', () => {
 
 describe('test runner', () => {
   const job = async (g: { bundledHelper: string }) => ({
-    helper: g.bundledHelper,
+    helperBase64: readFileSync(g.bundledHelper).toString('base64'),
     helperSha256: createHash('sha256').update(readFileSync(g.bundledHelper)).digest('hex'),
     hosts: ['a.ai'],
     user: 'm',
@@ -146,11 +158,10 @@ describe('test runner', () => {
     expect(await g.calls()).toContain('dscacheutil -flushcache');
   });
 
-  it('refuses a helper that changed after it was checked', async () => {
+  it('refuses a helper that does not match its hash', async () => {
     const root = tmp();
     const g = await makeTestGuard(root);
-    const j = await job(g);
-    writeFileSync(g.bundledHelper, '#!/bin/sh\necho evil\n');
+    const j = { ...(await job(g)), helperBase64: Buffer.from('#!/bin/sh\necho evil\n').toString('base64') };
     await expect(g.priv.runAsAdmin({ install: j, args: ['block'] })).rejects.toBeInstanceOf(GuardError);
     expect(existsSync(g.paths.helper)).toBe(false);
     expect(existsSync(g.paths.sudoers)).toBe(false);

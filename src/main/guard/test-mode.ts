@@ -113,7 +113,7 @@ export async function makeTestGuard(
       if (existsSync(join(root, 'cancel'))) throw new CancelledError('annulé');
       if (job.install) {
         // Same checks as the real install script.
-        const helperBytes = await readFile(job.install.helper);
+        const helperBytes = Buffer.from(job.install.helperBase64, 'base64');
         if (createHash('sha256').update(helperBytes).digest('hex') !== job.install.helperSha256) {
           throw new GuardError("Le fichier de Forty a changé pendant l'installation.");
         }

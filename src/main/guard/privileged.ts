@@ -31,10 +31,10 @@ export class GuardError extends Error {}
 
 export interface AdminJob {
   /**
-   * Install first: the helper (read once by root, checked against its SHA-256),
-   * the host list (written by root itself) and the sudoers rule.
+   * Install first: the helper (carried inside the script as base64, checked against
+   * its SHA-256), the host list (written by root itself) and the sudoers rule.
    */
-  install?: { helper: string; helperSha256: string; hosts: string[]; user: string };
+  install?: { helperBase64: string; helperSha256: string; hosts: string[]; user: string };
   /** then run the installed helper with these arguments (none = install only) */
   args: string[];
 }
@@ -71,18 +71,20 @@ export function adminShell(job: AdminJob, paths: GuardPaths): string {
   const q = shQuote;
   const lines = ['set -e'];
   if (job.install) {
-    const { helper, helperSha256, hosts, user } = job.install;
+    const { helperBase64, helperSha256, hosts, user } = job.install;
     if (!/^[0-9a-f]{64}$/.test(helperSha256)) throw new Error('empreinte du helper invalide');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(helperBase64)) throw new Error('helper invalide');
     if (!hosts.length || hosts.some((h) => !HOST_RE.test(h))) throw new Error('liste de sites invalide');
-    // Root never installs a user-writable file as it is: the helper is read once into a
-    // root-only temp file and checked; the list is written by root from checked names.
+    // Root reads no file of the user: macOS protects folders like the Desktop even from root.
+    // The helper travels inside this script, is rebuilt in a root-only temp file and checked;
+    // the list is written by root from checked names.
     lines.push(
       `/usr/bin/install -d -o root -g wheel -m 755 ${q(dirname(paths.helper))}`,
       'h=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
       'l=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
       's=$(/usr/bin/mktemp /private/tmp/forty-guard.XXXXXX)',
       `trap '/bin/rm -f "$h" "$l" "$s"' EXIT`,
-      `/bin/cat ${q(helper)} > "$h"`,
+      `/usr/bin/printf '%s' ${q(helperBase64)} | /usr/bin/base64 -D > "$h"`,
       `[ "$(/usr/bin/shasum -a 256 "$h" | /usr/bin/cut -d ' ' -f 1)" = ${q(helperSha256)} ] || { echo "Le fichier de Forty a changé pendant l'installation." >&2; exit 7; }`,
       `/usr/bin/install -o root -g wheel -m 755 "$h" ${q(paths.helper)}`,
       `printf '%s\\n' ${hosts.map(q).join(' ')} > "$l"`,
