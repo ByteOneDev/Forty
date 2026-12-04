@@ -15,6 +15,7 @@ import type { CatalogFull } from '@shared/course';
 import { loadCatalog } from './course/content';
 import { CourseService } from './course/service';
 import { createGuard } from './guard/setup';
+import { touchIdVerify } from './guard/touch-id';
 import type { GuardService } from './guard/service';
 
 const FEED_URL = 'https://api.github.com/repos/ByteOneDev/Forty/releases/latest';
@@ -201,7 +202,7 @@ app.whenReady().then(async () => {
   );
   const guardLoad: Loaded<GuardService> = await createGuard({
     env: process.env, hidden: HIDDEN, contentRoot: contentRoot(), resourcesDir: guardResourcesDir(),
-    userData: userDataDir(), pid: process.pid,
+    userData: userDataDir(), pid: process.pid, verifyUser: touchIdVerify,
   }).then(
     (value) => ({ value }),
     (e: unknown) => {

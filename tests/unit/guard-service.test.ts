@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Blocklist } from '@shared/guard';
 import { BLOCK_BEGIN } from '../../src/main/guard/hosts';
-import { NeedsPasswordError, type AdminJob, type Privileged } from '../../src/main/guard/privileged';
+import { NeedsPasswordError, sudoersRule, type AdminJob, type Privileged } from '../../src/main/guard/privileged';
 import { GuardService } from '../../src/main/guard/service';
 import { makeTestGuard, type TestGuard } from '../../src/main/guard/test-mode';
 
@@ -21,12 +21,15 @@ function spy(inner: Privileged): Spy {
   return s;
 }
 
-async function setup(blocklist: Blocklist = LIST, root = tmp(), wrap: (p: Privileged) => Privileged = (p) => p) {
+async function setup(
+  blocklist: Blocklist = LIST, root = tmp(), wrap: (p: Privileged) => Privileged = (p) => p,
+  verifyUser?: (reason: string) => Promise<boolean>,
+) {
   const g: TestGuard = await makeTestGuard(root);
   const priv = spy(wrap(g.priv));
   const svc = new GuardService({
     paths: g.paths, priv, bundledHelper: g.bundledHelper, blocklist,
-    user: 'm', pid: process.pid, now: Date.now,
+    user: 'm', pid: process.pid, now: Date.now, verifyUser,
   });
   return { g, priv, svc, root };
 }
@@ -76,8 +79,48 @@ describe('GuardService', () => {
     expect(r.status.aiBlock).toBe('off');
   });
 
+  it('removes the block with Touch ID, without the password', async () => {
+    const reasons: string[] = [];
+    const { svc, priv } = await setup(LIST, tmp(), undefined, async (r) => { reasons.push(r); return true; });
+    await svc.enable();
+    const r = await svc.disable();
+    expect(r).toMatchObject({ ok: true, message: 'Le blocage est enlevé.' });
+    expect(reasons).toEqual(["enlever le blocage des sites d'IA"]);
+    expect(priv.runs.at(-1)).toEqual(['unblock']);
+    expect(priv.admins).toHaveLength(1);
+    expect(r.status.aiBlock).toBe('off');
+  });
+
+  it('asks for the password when Touch ID says no', async () => {
+    const { svc, priv } = await setup(LIST, tmp(), undefined, async () => false);
+    await svc.enable();
+    const r = await svc.disable();
+    expect(r).toMatchObject({ ok: true, message: 'Le blocage est enlevé.' });
+    expect(priv.runs).toEqual([]);
+    expect(priv.admins.at(-1)).toEqual({ args: ['unblock'] });
+  });
+
+  it('asks for the password when the installed rule is older than Touch ID', async () => {
+    const { svc, priv, g } = await setup(LIST, tmp(), undefined, async () => true);
+    await svc.enable();
+    writeFileSync(g.paths.sudoers, `${sudoersRule('m', g.paths.helper).replace(/, \S+ unblock/, '')}\n`);
+    const r = await svc.disable();
+    expect(r).toMatchObject({ ok: true, message: 'Le blocage est enlevé.' });
+    expect(priv.admins.at(-1)).toEqual({ args: ['unblock'] });
+  });
+
+  it('does not use Touch ID to install', async () => {
+    let asked = 0;
+    const { svc, priv } = await setup(LIST, tmp(), undefined, async () => { asked++; return true; });
+    const r = await svc.disable();
+    expect(r.ok).toBe(true);
+    expect(asked).toBe(0);
+    expect(priv.admins[0].install).toBeDefined();
+  });
+
   it('never disables during an exam', async () => {
-    const { svc, priv } = await setup();
+    let asked = 0;
+    const { svc, priv } = await setup(LIST, tmp(), undefined, async () => { asked++; return true; });
     await svc.enable();
     const t = Date.now();
     const s = await svc.examStart(60);
@@ -89,6 +132,7 @@ describe('GuardService', () => {
     expect(d).toMatchObject({ ok: false, message: 'Pas pendant un examen.' });
     expect(priv.runs.length + priv.admins.length).toBe(calls);
     expect(d.status.aiBlock).toBe('on');
+    expect(asked).toBe(0);
     const stop = await svc.examStop();
     expect(stop).toMatchObject({ ok: true, message: 'Internet est revenu ✓' });
     expect(stop.status.examUntil).toBeNull();

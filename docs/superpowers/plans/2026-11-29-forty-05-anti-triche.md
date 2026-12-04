@@ -5,7 +5,7 @@
 **Goal:** no AI during Forty sessions. Forty blocks the AI sites on the whole Mac (in `/etc/hosts`), and can cut internet completely for an exam (macOS firewall `pf`). Internet always comes back.
 
 **Architecture:** three layers.
-- **A small root helper** (`resources/guard/forty-guard.sh`, POSIX `sh`). It is the only code that runs as root. It knows 4 verbs: `block`, `unblock`, `exam-start`, `exam-stop`. It is installed once in `/Library/PrivilegedHelperTools/` with a `sudoers` rule, so `block`, `exam-start` and `exam-stop` run later without a password (`sudo -n`). `unblock` always needs the password. For an exam, the helper starts a **watchdog** that gives internet back at the deadline or as soon as Forty's process dies.
+- **A small root helper** (`resources/guard/forty-guard.sh`, POSIX `sh`). It is the only code that runs as root. It knows 4 verbs: `block`, `unblock`, `exam-start`, `exam-stop`. It is installed once in `/Library/PrivilegedHelperTools/` with a `sudoers` rule, so `block`, `exam-start` and `exam-stop` run later without a password (`sudo -n`). `unblock` always needs Touch ID or the password (see the 2026-12-04 change below). For an exam, the helper starts a **watchdog** that gives internet back at the deadline or as soon as Forty's process dies.
 - **A main-process service** (`src/main/guard/`) that reads the state (files readable without root), decides between `sudo -n` and the macOS password dialog (`osascript … with administrator privileges`), and turns every result into a short French message.
 - **The UI:** a badge in the top bar and two sections in Réglages (« Sites d'IA », « Internet pendant les examens »), with a 1-minute test of the internet cut and the « Rétablir internet » safety button.
 
@@ -28,7 +28,7 @@ Automated tests never touch the real Mac: a **test mode** (`FORTY_GUARD_TEST_ROO
   - accepts only the 4 verbs plus its internal `watchdog` verb, with strictly checked arguments.
 - **sudoers rule, exact form** (one line, `<user>` = `os.userInfo().username`, checked against `^[A-Za-z_][A-Za-z0-9_.-]*$`):
   `<user> ALL=(root) NOPASSWD: /Library/PrivilegedHelperTools/forty-guard block, /Library/PrivilegedHelperTools/forty-guard exam-start *, /Library/PrivilegedHelperTools/forty-guard exam-stop`
-  It is checked with `visudo -cf` before it is installed. `unblock` is not in it, on purpose.
+  It is checked with `visudo -cf` before it is installed. Since 2026-12-04, `unblock` is in it too, so that Forty can run it after a Touch ID check (see below).
 - **System paths** (`SYSTEM_PATHS`):
   - `hosts`: `/etc/hosts`
   - `helper`: `/Library/PrivilegedHelperTools/forty-guard`
@@ -589,3 +589,10 @@ No automated test can prove that the real `pf` and `/etc/hosts` work: they need 
 - §10 exam: `pf` anchor, deadline, crash, reboot (`/var/run` and `pf` rules do not survive a boot), next start, « Rétablir internet »: Tasks 2, 4, 6.
 - §13 activation with the Mac password: the top-bar button (the full welcome flow is plan 8).
 - §14.3 no update check during an exam: Task 5.
+
+
+## Change of 2026-12-04 (after the first real-Mac test)
+
+- **Install bug fixed.** The root shell started by `osascript` cannot read files in protected folders such as the Desktop (macOS privacy, TCC): `/bin/cat` of the bundled helper failed with « Operation not permitted ». `AdminJob.install` is now `{ helperBase64, helperSha256, hosts, user }`: the helper travels inside the admin script, is rebuilt with `base64 -D` in a root-only temp file and is still checked against its SHA-256. Root reads no user file.
+- **Touch ID to remove the block** (asked by the user). The sudoers rule now also allows `<helper> unblock`. `GuardService.disable()` asks `verifyUser("enlever le blocage des sites d'IA")` (Electron `systemPreferences.promptTouchID`) when the helper is ready; if it says yes it runs `sudo -n … unblock`. Touch ID missing, cancelled or failed, or an older rule without `unblock` → the macOS password dialog, as before. Never during an exam. Never in test mode.
+- **Tradeoff, accepted by the user:** with `unblock` in the sudoers rule, a terminal command `sudo -n /Library/PrivilegedHelperTools/forty-guard unblock` can remove the block without a password. Forty's own button still asks Touch ID or the password.

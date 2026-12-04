@@ -55,6 +55,7 @@ describe('GuardSection and GuardBadge', () => {
     expect((await screen.findByRole('status')).textContent).toBe(msg);
     expect(screen.getByText('Le blocage est actif ✓')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enlever le blocage' })).toBeTruthy();
+    expect(screen.getByText('Le Mac va vérifier que c\'est toi : Touch ID ou ton mot de passe.')).toBeTruthy();
     expect(badge().textContent).toBe('🛡 IA bloquée');
   });
 
@@ -76,6 +77,7 @@ describe('GuardSection and GuardBadge', () => {
     const remove = await screen.findByRole('button', { name: 'Enlever le blocage' });
     expect((remove as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Pas pendant un examen.')).toBeTruthy();
+    expect(screen.queryByText(/Touch ID/)).toBeNull();
     expect(screen.getByText("Internet est coupé jusqu'à 15:07.")).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Essayer : couper internet 1 minute' })).toBeNull();
     expect((screen.getByRole('button', { name: 'Rétablir internet' }) as HTMLButtonElement).disabled).toBe(false);

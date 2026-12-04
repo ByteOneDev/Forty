@@ -16,6 +16,8 @@ export function guardMode(env: NodeJS.ProcessEnv, hidden: boolean): { test: stri
 export async function createGuard(opts: {
   env: NodeJS.ProcessEnv; hidden: boolean; contentRoot: string; resourcesDir: string;
   userData: string; pid: number;
+  /** Touch ID from Electron; never used in test mode. */
+  verifyUser?: (reason: string) => Promise<boolean>;
 }): Promise<GuardService> {
   const blocklist = await loadBlocklist(opts.contentRoot);
   const shipped = join(opts.resourcesDir, 'forty-guard.sh');
@@ -31,5 +33,6 @@ export async function createGuard(opts: {
     user: checkUser(userInfo().username),
     pid: opts.pid,
     now: () => Date.now(),
+    verifyUser: mode.test === null ? opts.verifyUser : undefined,
   });
 }

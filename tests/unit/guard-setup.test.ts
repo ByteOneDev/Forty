@@ -26,4 +26,17 @@ describe('guard setup', () => {
     expect((await guard.enable()).ok).toBe(true);
     expect(readFileSync(join(root, 'etc', 'hosts'), 'utf8')).toContain('0.0.0.0 chatgpt.com');
   });
+
+  it('never uses Touch ID in test mode', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forty-gsetup-'));
+    let asked = 0;
+    const guard = await createGuard({
+      env: { FORTY_GUARD_TEST_ROOT: root }, hidden: false, contentRoot: resolve('content'),
+      resourcesDir: resolve('resources/guard'), userData: mkdtempSync(join(tmpdir(), 'forty-data-')), pid: process.pid,
+      verifyUser: async () => { asked++; return true; },
+    });
+    await guard.enable();
+    expect((await guard.disable()).ok).toBe(true);
+    expect(asked).toBe(0);
+  });
 });

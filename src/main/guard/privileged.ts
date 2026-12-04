@@ -63,7 +63,7 @@ export function checkUser(user: string): string {
 export function sudoersRule(user: string, helper: string): string {
   checkUser(user);
   if (!/^[A-Za-z0-9/._-]+$/.test(helper)) throw new Error(`chemin inattendu pour sudoers : ${helper}`);
-  return `${user} ALL=(root) NOPASSWD: ${helper} block, ${helper} exam-start *, ${helper} exam-stop`;
+  return `${user} ALL=(root) NOPASSWD: ${helper} block, ${helper} unblock, ${helper} exam-start *, ${helper} exam-stop`;
 }
 
 /** The shell script run as root behind the password dialog. */

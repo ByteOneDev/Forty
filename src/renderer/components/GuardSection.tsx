@@ -48,7 +48,9 @@ export function GuardSection() {
             <button type="button" className="btn" disabled={busy || !!exam} onClick={click('ai', disable)}>
               Enlever le blocage
             </button>
-            {exam && <span className="settings-hint">Pas pendant un examen.</span>}
+            <span className="settings-hint">
+              {exam ? 'Pas pendant un examen.' : "Le Mac va vérifier que c'est toi : Touch ID ou ton mot de passe."}
+            </span>
           </div>
         )}
         {result('ai')}

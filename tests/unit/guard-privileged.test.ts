@@ -14,6 +14,7 @@ import { makeTestGuard } from '../../src/main/guard/test-mode';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'forty-priv-'));
 const RULE_M = 'matthieu ALL=(root) NOPASSWD: /Library/PrivilegedHelperTools/forty-guard block, '
+  + '/Library/PrivilegedHelperTools/forty-guard unblock, '
   + '/Library/PrivilegedHelperTools/forty-guard exam-start *, /Library/PrivilegedHelperTools/forty-guard exam-stop';
 
 describe('quoting', () => {
@@ -170,8 +171,17 @@ describe('test runner', () => {
   it('turns helper failures into GuardError', async () => {
     const g = await makeTestGuard(tmp());
     await g.priv.runAsAdmin({ install: await job(g), args: [] });
-    await expect(g.priv.run(['nope'])).rejects.toThrow(new GuardError('Commande inconnue.'));
+    await expect(g.priv.run(['nope'])).rejects.toBeInstanceOf(NeedsPasswordError);
+    await expect(g.priv.run(['exam-start', '5', '1'])).rejects.toBeInstanceOf(GuardError);
     await expect(g.priv.runAsAdmin({ args: ['nope'] })).rejects.toThrow(new GuardError('Commande inconnue.'));
+  });
+
+  it('sudo -n only allows the verbs of the installed rule', async () => {
+    const g = await makeTestGuard(tmp());
+    await g.priv.runAsAdmin({ install: await job(g), args: ['block'] });
+    writeFileSync(g.paths.sudoers, `${sudoersRule('m', g.paths.helper).replace(/, \S+ unblock/, '')}\n`);
+    await expect(g.priv.run(['unblock'])).rejects.toBeInstanceOf(NeedsPasswordError);
+    await expect(g.priv.run(['block'])).resolves.toBeUndefined();
   });
 
   it('a cancel changes nothing', async () => {

@@ -107,6 +107,9 @@ export async function makeTestGuard(
   const priv: Privileged = {
     async run(args) {
       if (!existsSync(paths.sudoers) || !existsSync(paths.helper)) throw new NeedsPasswordError('sudo demande un mot de passe');
+      // Like sudo: only the verbs the installed rule names.
+      const rule = await readFile(paths.sudoers, 'utf8');
+      if (!rule.includes(` ${paths.helper} ${args[0]}`)) throw new NeedsPasswordError('sudo demande un mot de passe');
       await exec(args);
     },
     async runAsAdmin(job) {

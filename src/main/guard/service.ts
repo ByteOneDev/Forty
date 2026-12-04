@@ -17,6 +17,8 @@ export interface GuardDeps {
   /** Forty's main process id, watched during an exam */
   pid: number;
   now: () => number;
+  /** Touch ID (or nothing): true when the Mac confirmed it is the user. */
+  verifyUser?: (reason: string) => Promise<boolean>;
 }
 
 const MIN_EXAM_S = 10;
@@ -74,9 +76,18 @@ export class GuardService {
     return this.serial(async () => {
       const st = await this.status();
       if (st.examUntil) return { ok: false, message: 'Pas pendant un examen.', status: st };
-      // Always behind the password: removing the block must be a choice.
+      // Always behind Touch ID or the password: removing the block must be a choice.
+      const { priv, verifyUser } = this.deps;
       return this.attempt(async () => {
-        await this.deps.priv.runAsAdmin({ install: st.helper === 'ready' ? undefined : await this.installJob(), args: ['unblock'] });
+        if (st.helper !== 'ready') return priv.runAsAdmin({ install: await this.installJob(), args: ['unblock'] });
+        if (verifyUser && (await verifyUser("enlever le blocage des sites d'IA"))) {
+          try {
+            return await priv.run(['unblock']);
+          } catch (e) {
+            if (!(e instanceof NeedsPasswordError)) throw e;
+          }
+        }
+        await priv.runAsAdmin({ args: ['unblock'] });
       }, 'Le blocage est enlevé.');
     });
   }
