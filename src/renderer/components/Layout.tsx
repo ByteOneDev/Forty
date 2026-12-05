@@ -23,7 +23,7 @@ export type View =
 export function Layout() {
   const { settings } = useSettings();
   const { catalog } = useCourse();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<false | 'all' | 'guard'>(false);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [view, setView] = useState<View>({ kind: 'map' });
   const [opened, setOpened] = useState<OpenMission | null>(null);
@@ -96,7 +96,7 @@ export function Layout() {
 
   return (
     <div className="app" data-testid="app-root">
-      <TopBar crumbs={crumbs()} onOpenSettings={() => setSettingsOpen(true)} />
+      <TopBar crumbs={crumbs()} onOpenSettings={() => setSettingsOpen('all')} onOpenGuard={() => setSettingsOpen('guard')} />
       {update && <UpdateBanner key={update.version} info={update} onLater={() => setUpdate(null)} />}
       {view.kind === 'map' && (
         <CourseMap onOpenModule={(ref) => setView({ kind: 'module', ref })} onOpenScratch={() => setView({ kind: 'scratch' })} />
@@ -124,7 +124,7 @@ export function Layout() {
           {codeArea(opened.info.editorFile ? `${opened.dir}/${opened.info.editorFile}` : 'brouillon.sh', opened.dir)}
         </main>
       )}
-      {settingsOpen && <SettingsDialog onClose={closeSettings} onCheckResult={onCheckResult} />}
+      {settingsOpen && <SettingsDialog onClose={closeSettings} onCheckResult={onCheckResult} focusGuard={settingsOpen === 'guard'} />}
     </div>
   );
 }

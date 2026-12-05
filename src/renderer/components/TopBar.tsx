@@ -9,6 +9,8 @@ export interface Crumb {
 interface Props {
   crumbs: Crumb[];
   onOpenSettings(): void;
+  /** the AI badge opens the settings at the « Sites d'IA » section */
+  onOpenGuard(): void;
 }
 
 function GearIcon() {
@@ -20,7 +22,7 @@ function GearIcon() {
   );
 }
 
-export function TopBar({ crumbs, onOpenSettings }: Props) {
+export function TopBar({ crumbs, onOpenSettings, onOpenGuard }: Props) {
   return (
     <header className="topbar">
       <div className="topbar-logo">
@@ -38,7 +40,7 @@ export function TopBar({ crumbs, onOpenSettings }: Props) {
         ))}
       </nav>
       <div className="topbar-spacer" />
-      <GuardBadge onOpenSettings={onOpenSettings} />
+      <GuardBadge onOpenSettings={onOpenGuard} />
       <button type="button" className="btn btn-icon" aria-label="Réglages" title="Réglages" onClick={onOpenSettings}>
         <GearIcon />
       </button>

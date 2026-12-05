@@ -77,6 +77,7 @@ test('removes the block with the password', async () => {
   const { app, page } = await launchApp({ FORTY_GUARD_TEST_ROOT: root });
   await block(page);
   await settings(page).getByRole('button', { name: 'Enlever le blocage' }).click();
+  await settings(page).getByRole('button', { name: 'Oui, enlever le blocage' }).click();
   await expect(settings(page).locator('.guard-message')).toHaveText('Le blocage est enlevé.');
   await expect(badge(page)).toHaveText("Bloquer l'IA");
   expect(hosts(root)).not.toContain('Forty: AI block');

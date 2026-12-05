@@ -8,6 +8,8 @@ import { GuardSection } from './GuardSection';
 interface Props {
   onClose(): void;
   onCheckResult(r: CheckResult): void;
+  /** Opened from the AI badge: go straight to the « Sites d'IA » section. */
+  focusGuard?: boolean;
 }
 
 const SAMPLE = "Un dossier, c'est comme un tiroir : tu ranges des fichiers dedans.";
@@ -83,7 +85,7 @@ function UpdatesSection({ onCheckResult }: { onCheckResult(r: CheckResult): void
   );
 }
 
-export function SettingsDialog({ onClose, onCheckResult }: Props) {
+export function SettingsDialog({ onClose, onCheckResult, focusGuard = false }: Props) {
   const { settings, update } = useSettings();
   const closeBtn = useRef<HTMLButtonElement>(null);
 
@@ -158,7 +160,7 @@ export function SettingsDialog({ onClose, onCheckResult }: Props) {
             <p className="sample">{SAMPLE}</p>
           </section>
 
-          <GuardSection />
+          <GuardSection autoScroll={focusGuard} />
 
           <section className="settings-section">
             <h3>Moulinette</h3>

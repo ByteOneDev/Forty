@@ -15,7 +15,7 @@ const st = (patch: Partial<GuardStatus> = {}): GuardStatus => ({
 });
 const outcome = (message: string, status: GuardStatus, ok = true): GuardOutcome => ({ ok, message, status });
 
-function setup(status: GuardStatus, extra: Partial<FortyApi['guard']> = {}) {
+function setup(status: GuardStatus, extra: Partial<FortyApi['guard']> = {}, autoScroll = false) {
   const guard: FortyApi['guard'] = {
     status: vi.fn(async () => status),
     enable: vi.fn(async () => outcome('ok', status)),
@@ -29,7 +29,7 @@ function setup(status: GuardStatus, extra: Partial<FortyApi['guard']> = {}) {
   render(
     <GuardProvider>
       <header><GuardBadge onOpenSettings={open} /></header>
-      <GuardSection />
+      <GuardSection autoScroll={autoScroll} />
     </GuardProvider>,
   );
   return { guard, open };
@@ -55,8 +55,58 @@ describe('GuardSection and GuardBadge', () => {
     expect((await screen.findByRole('status')).textContent).toBe(msg);
     expect(screen.getByText('Le blocage est actif ✓')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enlever le blocage' })).toBeTruthy();
-    expect(screen.getByText('Le Mac va vérifier que c\'est toi : Touch ID ou ton mot de passe.')).toBeTruthy();
     expect(badge().textContent).toBe('🛡 IA bloquée');
+  });
+
+  it('asks before removing the block, in another place than the block button', async () => {
+    const { guard } = setup(st({ helper: 'ready', aiBlock: 'on' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Enlever le blocage' }));
+    expect(guard.disable).not.toHaveBeenCalled();
+    expect(screen.getByText("Les sites d'IA seront ouverts. Tu es sûr ?")).toBeTruthy();
+    expect(screen.getByText('Le Mac va vérifier que c\'est toi : Touch ID ou ton mot de passe.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enlever le blocage' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Non, garder le blocage' }));
+    expect(guard.disable).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Enlever le blocage' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, enlever le blocage' }));
+    expect(guard.disable).toHaveBeenCalledTimes(1);
+  });
+
+  it('after blocking, the remove button is not where the block button was', async () => {
+    const on = st({ helper: 'ready', aiBlock: 'on' });
+    setup(st(), { enable: vi.fn(async () => outcome('ok', on)) });
+    fireEvent.click(await screen.findByRole('button', { name: "Bloquer les sites d'IA" }));
+    await screen.findByText('Le blocage est actif ✓');
+    // A second click on the same spot must not start removing the block: it sits below the list.
+    const list = screen.getByText('Voir les sites bloqués').closest('details')!;
+    const remove = screen.getByRole('button', { name: 'Enlever le blocage' });
+    expect(list.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('scrolls to itself when opened from the badge', async () => {
+    const seen: string[] = [];
+    const proto = HTMLElement.prototype as unknown as { scrollIntoView?: () => void };
+    proto.scrollIntoView = function (this: HTMLElement) { seen.push(this.textContent ?? ''); };
+    try {
+      setup(st(), {}, true);
+      await screen.findByText("Le blocage est éteint. Les sites d'IA sont ouverts.");
+      expect(seen.some((t) => t.startsWith("Sites d'IA"))).toBe(true);
+    } finally {
+      delete proto.scrollIntoView;
+    }
+  });
+
+  it('does not scroll when opened normally', async () => {
+    let calls = 0;
+    const proto = HTMLElement.prototype as unknown as { scrollIntoView?: () => void };
+    proto.scrollIntoView = () => { calls++; };
+    try {
+      setup(st());
+      await screen.findByText("Le blocage est éteint. Les sites d'IA sont ouverts.");
+      expect(calls).toBe(0);
+    } finally {
+      delete proto.scrollIntoView;
+    }
   });
 
   it('asks to update a changed list', async () => {
